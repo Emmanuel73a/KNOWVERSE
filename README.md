@@ -58,7 +58,13 @@
 ## Project Structure
 
 ```text
-├── server.ts                  # Express server, Gemini API routes, and Vite dev middleware
+├── server.ts                  # Express server, Vite dev middleware, and /api/* routes
+├── api-core/
+│   └── discover.ts            # Shared server-side Gemini API handlers
+├── netlify.toml               # Netlify build, esbuild functions, and /api/* redirects
+├── netlify/
+│   └── functions/
+│       └── api.ts             # Netlify serverless function serving all /api/* routes
 ├── index.html                 # HTML entry point and Google Fonts
 ├── metadata.json              # App name, description, and capability metadata
 ├── firestore.rules            # Cloud Firestore security rules
@@ -95,9 +101,10 @@
 
 ## API Endpoints
 
-All AI calls run server-side in `server.ts` using `GEMINI_API_KEY`:
+All AI calls run server-side (via `server.ts` locally / in Cloud Run, and via `netlify/functions/api.ts` on Netlify) using `GEMINI_API_KEY`:
 
 - `GET /api/health` — Server health check
+- `GET /api/readme/download` — Download `README.md`
 - `POST /api/discover/generate` — Generate a new structured discovery with a 3-question quiz
 - `POST /api/discover/explain` — Produce a plain-language *Explain It Again* summary
 - `POST /api/discover/deeper` — Produce an advanced *Go Deeper* academic breakdown
@@ -148,6 +155,17 @@ APP_URL="MY_APP_URL"
    ```bash
    npm start
    ```
+
+---
+
+## Deploying on Netlify
+
+The repository includes `netlify.toml` and `netlify/functions/api.ts` so all `/api/*` endpoints (*Explain It Again*, *Go Deeper*, *Compare Concepts*, *Generate Discovery*, *Practice Quiz*, and *README Download*) work automatically on Netlify:
+
+1. Connect the GitHub repository to Netlify (build command `npm run build`, publish directory `dist`).
+2. Go to **Site configuration → Environment variables** and add:
+   - `GEMINI_API_KEY` — your Gemini API key.
+3. Trigger a new deploy so Netlify bundles `netlify/functions/api.ts` with `GEMINI_API_KEY` available.
 
 ---
 
