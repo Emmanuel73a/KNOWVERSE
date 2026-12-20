@@ -35,6 +35,7 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export enum OperationType {
   CREATE = 'create',
@@ -98,9 +99,40 @@ export async function testFirestoreConnection(): Promise<void> {
   }
 }
 
+export function formatAuthError(error: unknown): string {
+  const code = (error as { code?: string })?.code || '';
+  const hostname =
+    typeof window !== 'undefined' && window.location?.hostname
+      ? window.location.hostname
+      : 'this domain';
+
+  switch (code) {
+    case 'auth/unauthorized-domain':
+      return `Google Sign-In is not yet authorized for "${hostname}". Add it in Firebase Console → Authentication → Settings → Authorized domains.`;
+    case 'auth/popup-blocked':
+      return 'Your browser blocked the Google sign-in popup. Please allow popups for this site and tap Sign in with Google again.';
+    case 'auth/popup-closed-by-user':
+      return 'The sign-in window was closed before finishing. Tap Sign in with Google to try again.';
+    case 'auth/cancelled-popup-request':
+      return 'Another sign-in window is already open. Please close it and try again.';
+    case 'auth/operation-not-allowed':
+      return 'Google Sign-In is not enabled for this Firebase project. Enable it in Firebase Console → Authentication → Sign-in method.';
+    case 'auth/network-request-failed':
+      return 'Network error while connecting to Google Sign-In. Please check your internet connection and try again.';
+    default:
+      return error instanceof Error
+        ? error.message.replace(/^Firebase:\s*/i, '')
+        : 'Unable to sign in with Google right now. Please try again.';
+  }
+}
+
 export async function signInWithGoogle(): Promise<User> {
-  const result = await signInWithPopup(auth, googleProvider);
-  return result.user;
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    return result.user;
+  } catch (error) {
+    throw new Error(formatAuthError(error));
+  }
 }
 
 export async function signOutUser(): Promise<void> {

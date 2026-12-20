@@ -580,6 +580,7 @@ export default function App() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Sign-in cancelled or failed.';
       showToast(msg);
+      throw err instanceof Error ? err : new Error(msg);
     }
   };
 

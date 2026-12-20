@@ -166,6 +166,7 @@ The repository includes `netlify.toml` and `netlify/functions/api.ts` so all `/a
 2. Go to **Site configuration → Environment variables** and add:
    - `GEMINI_API_KEY` — your Gemini API key.
 3. Trigger a new deploy so Netlify bundles `netlify/functions/api.ts` with `GEMINI_API_KEY` available.
+4. For **Google Sign-In**, add your Netlify domain (e.g., `your-site.netlify.app`) in **Firebase Console → Authentication → Settings → Authorized domains**.
 
 ---
 

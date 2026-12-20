@@ -1,5 +1,13 @@
 import { useState, useEffect } from 'react';
-import { LogIn, LogOut, Check, SlidersHorizontal, Cloud, User as UserIcon } from 'lucide-react';
+import {
+  LogIn,
+  LogOut,
+  Check,
+  SlidersHorizontal,
+  Cloud,
+  User as UserIcon,
+  Loader2,
+} from 'lucide-react';
 import type { UserProfile } from '../types';
 
 interface AccountViewProps {
@@ -30,6 +38,8 @@ export function AccountView({
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     setDisplayName(profile.displayName);
@@ -45,6 +55,22 @@ export function AccountView({
       window.setTimeout(() => setSavedNotice(false), 2000);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSignInClick = async () => {
+    setAuthError(null);
+    setSigningIn(true);
+    try {
+      await onSignIn();
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to sign in with Google right now. Please try again.'
+      );
+    } finally {
+      setSigningIn(false);
     }
   };
 
@@ -107,14 +133,28 @@ export function AccountView({
           ) : (
             <button
               type="button"
-              onClick={onSignIn}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] cursor-pointer whitespace-nowrap"
+              onClick={handleSignInClick}
+              disabled={signingIn}
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] disabled:opacity-60 cursor-pointer whitespace-nowrap"
             >
-              <LogIn className="w-4 h-4" />
-              Sign in with Google
+              {signingIn ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <LogIn className="w-4 h-4" />
+              )}
+              {signingIn ? 'Signing in...' : 'Sign in with Google'}
             </button>
           )}
         </div>
+
+        {authError && !isAuthenticated && (
+          <div
+            role="alert"
+            className="p-4 rounded-xl bg-[#FEF2F2] dark:bg-[#2C1616] border border-[#FECACA] dark:border-[#5C2323] text-xs leading-relaxed text-[#991B1B] dark:text-[#FECACA]"
+          >
+            {authError}
+          </div>
+        )}
 
         <div className="pt-5 border-t border-[#ECEFF3] dark:border-[#232A35] flex items-start gap-2.5 text-xs text-[#525B6B] dark:text-[#9BA3B0] leading-relaxed">
           <Cloud className="w-4 h-4 shrink-0 mt-0.5 text-[#1E3A8A] dark:text-[#93C5FD]" />
