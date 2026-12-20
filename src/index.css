@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #F8F9FB;
+  --color-surface: #FFFFFF;
+  --color-ink: #111827;
+  --color-ink-muted: #525B6B;
+  --color-hairline: #E4E7EC;
+  --color-lapis: #1E3A8A;
+  --color-lapis-hover: #172E6E;
+  --color-ochre: #8C5E14;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  html.dark {
+    background-color: #0D1117;
+    color: #F0F2F5;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: inherit;
+    color: inherit;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+}
+
+/* Smooth reduced-motion compliant transitions */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Editorial drop cap for daily discovery essay */
+.editorial-dropcap::first-letter {
+  font-family: var(--font-serif);
+  font-size: 3.1rem;
+  font-weight: 600;
+  float: left;
+  line-height: 0.85;
+  padding-right: 0.55rem;
+  padding-top: 0.25rem;
+  color: #1E3A8A;
+}
+
+.dark .editorial-dropcap::first-letter {
+  color: #93C5FD;
+}
+
+/* Perspective for interactive flashcards */
+.flashcard-stage {
+  perspective: 1200px;
+}
+
+.flashcard-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.flashcard-flipped {
+  transform: rotateY(180deg);
+}
+
+.flashcard-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flashcard-back {
+  transform: rotateY(180deg);
+}

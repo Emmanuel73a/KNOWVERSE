@@ -1,0 +1,284 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['linguistics', 'literature', 'science', 'history', 'philosophy', 'economics', 'arts'];
+    }
+
+    function isValidDifficulty(diff) {
+      return diff in ['foundational', 'intermediate', 'advanced'];
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() <= 10 && val.matches('^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$');
+    }
+
+    function isValidTimeString(val) {
+      return val is string && val.size() == 5 && val.matches('^[0-2][0-9]:[0-5][0-9]$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'streakCount', 'longestStreak', 'lastReadDate',
+        'totalCompleted', 'totalQuizzesPassed', 'totalSaved', 'categoriesExploredCount',
+        'preferredCategories', 'dailyGoal', 'theme', 'notificationEnabled', 'notificationTime',
+        'notificationFrequency', 'eveningReviewEnabled', 'eveningReviewTime', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'photoURL', 'streakCount', 'longestStreak', 'lastReadDate',
+        'totalCompleted', 'totalQuizzesPassed', 'totalSaved', 'categoriesExploredCount',
+        'preferredCategories', 'dailyGoal', 'theme', 'notificationEnabled', 'notificationTime',
+        'notificationFrequency', 'eveningReviewEnabled', 'eveningReviewTime', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+      && data.email is string && data.email.size() <= 200
+      && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+      && data.streakCount is int && data.streakCount >= 0 && data.streakCount <= 10000
+      && data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000
+      && isValidDateString(data.lastReadDate)
+      && data.totalCompleted is int && data.totalCompleted >= 0 && data.totalCompleted <= 100000
+      && data.totalQuizzesPassed is int && data.totalQuizzesPassed >= 0 && data.totalQuizzesPassed <= 100000
+      && data.totalSaved is int && data.totalSaved >= 0 && data.totalSaved <= 100000
+      && data.categoriesExploredCount is int && data.categoriesExploredCount >= 0 && data.categoriesExploredCount <= 7
+      && data.preferredCategories is list && data.preferredCategories.size() <= 7
+      && (data.preferredCategories.size() == 0 || data.preferredCategories[0] is string)
+      && data.dailyGoal in ['1_daily', '2_deep', '3_explorer']
+      && data.theme in ['light', 'dark', 'system']
+      && data.notificationEnabled is bool
+      && isValidTimeString(data.notificationTime)
+      && data.notificationFrequency in ['daily', 'weekdays', 'weekends']
+      && data.eveningReviewEnabled is bool
+      && isValidTimeString(data.eveningReviewTime)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data, userId, discoveryId) {
+      return data.keys().hasAll([
+        'userId', 'discoveryId', 'title', 'categoryId', 'subcategory', 'difficulty', 'concept', 'savedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'discoveryId', 'title', 'categoryId', 'subcategory', 'difficulty', 'concept', 'savedAt'
+      ])
+      && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+      && data.discoveryId is string && data.discoveryId == discoveryId && isValidId(data.discoveryId)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+      && isValidCategory(data.categoryId)
+      && data.subcategory is string && data.subcategory.size() <= 120
+      && isValidDifficulty(data.difficulty)
+      && data.concept is string && data.concept.size() <= 800
+      && data.savedAt is timestamp;
+    }
+
+    function isValidProgress(data, userId, discoveryId) {
+      return data.keys().hasAll([
+        'userId', 'discoveryId', 'title', 'categoryId', 'completed', 'completedDate',
+        'quizBestScore', 'quizAttempts', 'quizPassed', 'note', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'discoveryId', 'title', 'categoryId', 'completed', 'completedDate',
+        'quizBestScore', 'quizAttempts', 'quizPassed', 'note', 'updatedAt'
+      ])
+      && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+      && data.discoveryId is string && data.discoveryId == discoveryId && isValidId(data.discoveryId)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+      && isValidCategory(data.categoryId)
+      && data.completed is bool
+      && isValidDateString(data.completedDate)
+      && data.quizBestScore is int && data.quizBestScore >= 0 && data.quizBestScore <= 100
+      && data.quizAttempts is int && data.quizAttempts >= 0 && data.quizAttempts <= 1000
+      && data.quizPassed is bool
+      && data.note is string && data.note.size() <= 4000
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidFlashcard(data, userId, cardId) {
+      return data.keys().hasAll([
+        'userId', 'discoveryId', 'front', 'back', 'categoryId', 'mastered', 'reviewCount', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'discoveryId', 'front', 'back', 'categoryId', 'mastered', 'reviewCount', 'updatedAt'
+      ])
+      && isValidId(cardId)
+      && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+      && data.discoveryId is string && isValidId(data.discoveryId)
+      && data.front is string && data.front.size() >= 1 && data.front.size() <= 300
+      && data.back is string && data.back.size() >= 1 && data.back.size() <= 1000
+      && isValidCategory(data.categoryId)
+      && data.mastered is bool
+      && data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 10000
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidDiscovery(data, discoveryId) {
+      return data.keys().hasAll([
+        'id', 'title', 'categoryId', 'subcategory', 'isLinguistCorner', 'difficulty',
+        'readTimeMinutes', 'publishedDate', 'concept', 'deepExplanation', 'interestingExample',
+        'realWorldApplication', 'didYouKnow', 'whyItMatters', 'epistemicNote', 'questions',
+        'furtherExploration', 'references', 'authorUid', 'sourceType', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'title', 'categoryId', 'subcategory', 'isLinguistCorner', 'difficulty',
+        'pronunciation', 'etymology', 'readTimeMinutes', 'publishedDate', 'concept',
+        'deepExplanation', 'interestingExample', 'realWorldApplication', 'didYouKnow',
+        'whyItMatters', 'epistemicNote', 'questions', 'furtherExploration', 'references',
+        'authorUid', 'sourceType', 'createdAt'
+      ])
+      && data.id is string && data.id == discoveryId && isValidId(data.id)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+      && isValidCategory(data.categoryId)
+      && data.subcategory is string && data.subcategory.size() >= 1 && data.subcategory.size() <= 120
+      && data.isLinguistCorner is bool
+      && isValidDifficulty(data.difficulty)
+      && (!('pronunciation' in data) || (data.pronunciation is string && data.pronunciation.size() <= 120))
+      && (!('etymology' in data) || (data.etymology is string && data.etymology.size() <= 400))
+      && data.readTimeMinutes is int && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 30
+      && data.publishedDate is string && data.publishedDate.size() == 10 && data.publishedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+      && data.concept is string && data.concept.size() >= 10 && data.concept.size() <= 1000
+      && data.deepExplanation is string && data.deepExplanation.size() >= 20 && data.deepExplanation.size() <= 6000
+      && data.interestingExample is string && data.interestingExample.size() >= 10 && data.interestingExample.size() <= 2500
+      && data.realWorldApplication is string && data.realWorldApplication.size() >= 10 && data.realWorldApplication.size() <= 2500
+      && data.didYouKnow is string && data.didYouKnow.size() >= 10 && data.didYouKnow.size() <= 1200
+      && data.whyItMatters is string && data.whyItMatters.size() >= 10 && data.whyItMatters.size() <= 1800
+      && data.epistemicNote is string && data.epistemicNote.size() <= 600
+      && data.questions is list && data.questions.size() <= 5
+      && (data.questions.size() == 0 || data.questions[0] is map)
+      && data.furtherExploration is list && data.furtherExploration.size() <= 8
+      && (data.furtherExploration.size() == 0 || data.furtherExploration[0] is string)
+      && data.references is list && data.references.size() <= 8
+      && (data.references.size() == 0 || data.references[0] is string)
+      && data.authorUid is string && data.authorUid == request.auth.uid && isValidId(data.authorUid)
+      && data.sourceType in ['curated', 'ai_generated']
+      && data.createdAt is timestamp;
+    }
+
+    // Users collection (private PII & learning settings)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'photoURL', 'preferredCategories', 'dailyGoal', 'theme',
+            'notificationEnabled', 'notificationTime', 'notificationFrequency',
+            'eveningReviewEnabled', 'eveningReviewTime', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'streakCount', 'longestStreak', 'lastReadDate', 'totalCompleted',
+            'totalQuizzesPassed', 'totalSaved', 'categoriesExploredCount', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+
+      // Saved discovery bookmarks
+      match /bookmarks/{discoveryId} {
+        allow get: if isValidId(userId) && isValidId(discoveryId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(discoveryId)
+          && isOwner(userId)
+          && isValidBookmark(incoming(), userId, discoveryId)
+          && incoming().savedAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(discoveryId) && isOwner(userId);
+      }
+
+      // Per-discovery reading progress, quiz history, and personal notes
+      match /progress/{discoveryId} {
+        allow get: if isValidId(userId) && isValidId(discoveryId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(discoveryId)
+          && isOwner(userId)
+          && isValidProgress(incoming(), userId, discoveryId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(discoveryId)
+          && isOwner(userId)
+          && isValidProgress(incoming(), userId, discoveryId)
+          && incoming().userId == existing().userId
+          && incoming().discoveryId == existing().discoveryId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'completed', 'completedDate', 'quizBestScore', 'quizAttempts',
+            'quizPassed', 'note', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(discoveryId) && isOwner(userId);
+      }
+
+      // Flashcards mastery tracking
+      match /flashcards/{cardId} {
+        allow get: if isValidId(userId) && isValidId(cardId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(cardId)
+          && isOwner(userId)
+          && isValidFlashcard(incoming(), userId, cardId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(cardId)
+          && isOwner(userId)
+          && isValidFlashcard(incoming(), userId, cardId)
+          && incoming().userId == existing().userId
+          && incoming().discoveryId == existing().discoveryId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'mastered', 'reviewCount', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(cardId) && isOwner(userId);
+      }
+    }
+
+    // Shared Knowledge Library (non-PII published discoveries)
+    match /discoveries/{discoveryId} {
+      allow get: if isValidId(discoveryId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.sourceType in ['curated', 'ai_generated'];
+      allow create: if isValidId(discoveryId)
+        && isVerifiedUser()
+        && isValidDiscovery(incoming(), discoveryId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(discoveryId)
+        && isVerifiedUser()
+        && existing().authorUid == request.auth.uid
+        && existing().sourceType == 'ai_generated';
+    }
+  }
+}

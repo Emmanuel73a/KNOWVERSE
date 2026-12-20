@@ -1,0 +1,6 @@
+{
+  "name": "KNOWVERSE",
+  "description": "A daily knowledge discovery platform exploring English language, linguistics, literature, science, history, philosophy, economics, and culture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

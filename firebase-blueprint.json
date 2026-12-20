@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile, learning streak metrics, category interests, theme, and daily reminder settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "streakCount": { "type": "integer" },
+        "longestStreak": { "type": "integer" },
+        "lastReadDate": { "type": "string", "maxLength": 10, "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$" },
+        "totalCompleted": { "type": "integer" },
+        "totalQuizzesPassed": { "type": "integer" },
+        "totalSaved": { "type": "integer" },
+        "categoriesExploredCount": { "type": "integer" },
+        "preferredCategories": { "type": "array" },
+        "dailyGoal": { "type": "string", "enum": ["1_daily", "2_deep", "3_explorer"] },
+        "theme": { "type": "string", "enum": ["light", "dark", "system"] },
+        "notificationEnabled": { "type": "boolean" },
+        "notificationTime": { "type": "string", "maxLength": 5, "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "notificationFrequency": { "type": "string", "enum": ["daily", "weekdays", "weekends"] },
+        "eveningReviewEnabled": { "type": "boolean" },
+        "eveningReviewTime": { "type": "string", "maxLength": 5, "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "streakCount",
+        "longestStreak",
+        "lastReadDate",
+        "totalCompleted",
+        "totalQuizzesPassed",
+        "totalSaved",
+        "categoriesExploredCount",
+        "preferredCategories",
+        "dailyGoal",
+        "theme",
+        "notificationEnabled",
+        "notificationTime",
+        "notificationFrequency",
+        "eveningReviewEnabled",
+        "eveningReviewTime",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "A user's saved discovery snapshot for quick retrieval.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "discoveryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "categoryId": { "type": "string", "enum": ["linguistics", "literature", "science", "history", "philosophy", "economics", "arts"] },
+        "subcategory": { "type": "string", "maxLength": 120 },
+        "difficulty": { "type": "string", "enum": ["foundational", "intermediate", "advanced"] },
+        "concept": { "type": "string", "maxLength": 800 },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "discoveryId", "title", "categoryId", "subcategory", "difficulty", "concept", "savedAt"]
+    },
+    "LearningProgress": {
+      "title": "LearningProgress",
+      "description": "Completion state, quiz history, and personal study notes for a discovery.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "discoveryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "categoryId": { "type": "string", "enum": ["linguistics", "literature", "science", "history", "philosophy", "economics", "arts"] },
+        "completed": { "type": "boolean" },
+        "completedDate": { "type": "string", "maxLength": 10, "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$" },
+        "quizBestScore": { "type": "integer" },
+        "quizAttempts": { "type": "integer" },
+        "quizPassed": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 4000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "discoveryId", "title", "categoryId", "completed", "completedDate", "quizBestScore", "quizAttempts", "quizPassed", "note", "updatedAt"]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "User flashcard mastery progress for spaced repetition review.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "discoveryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "front": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "back": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "categoryId": { "type": "string", "enum": ["linguistics", "literature", "science", "history", "philosophy", "economics", "arts"] },
+        "mastered": { "type": "boolean" },
+        "reviewCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "discoveryId", "front", "back", "categoryId", "mastered", "reviewCount", "updatedAt"]
+    },
+    "Discovery": {
+      "title": "Discovery",
+      "description": "A published knowledge discovery in the shared KNOWVERSE library.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "categoryId": { "type": "string", "enum": ["linguistics", "literature", "science", "history", "philosophy", "economics", "arts"] },
+        "subcategory": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "isLinguistCorner": { "type": "boolean" },
+        "difficulty": { "type": "string", "enum": ["foundational", "intermediate", "advanced"] },
+        "pronunciation": { "type": "string", "maxLength": 120 },
+        "etymology": { "type": "string", "maxLength": 400 },
+        "readTimeMinutes": { "type": "integer" },
+        "publishedDate": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "concept": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "deepExplanation": { "type": "string", "minLength": 20, "maxLength": 6000 },
+        "interestingExample": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "realWorldApplication": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "didYouKnow": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "whyItMatters": { "type": "string", "minLength": 10, "maxLength": 1800 },
+        "epistemicNote": { "type": "string", "maxLength": 600 },
+        "questions": { "type": "array" },
+        "furtherExploration": { "type": "array" },
+        "references": { "type": "array" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceType": { "type": "string", "enum": ["curated", "ai_generated"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "categoryId",
+        "subcategory",
+        "isLinguistCorner",
+        "difficulty",
+        "readTimeMinutes",
+        "publishedDate",
+        "concept",
+        "deepExplanation",
+        "interestingExample",
+        "realWorldApplication",
+        "didYouKnow",
+        "whyItMatters",
+        "epistemicNote",
+        "questions",
+        "furtherExploration",
+        "references",
+        "authorUid",
+        "sourceType",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile, learning metrics, preferences, and notification schedule."
+    },
+    "/users/{userId}/bookmarks/{discoveryId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Discoveries bookmarked by the user for future reference."
+    },
+    "/users/{userId}/progress/{discoveryId}": {
+      "schema": { "$ref": "#/entities/LearningProgress" },
+      "description": "Per-discovery completion status, quiz mastery, and personal study notes."
+    },
+    "/users/{userId}/flashcards/{cardId}": {
+      "schema": { "$ref": "#/entities/Flashcard" },
+      "description": "User flashcard review state and mastery flag."
+    },
+    "/discoveries/{discoveryId}": {
+      "schema": { "$ref": "#/entities/Discovery" },
+      "description": "Shared published discoveries created via the KNOWVERSE AI engine."
+    }
+  }
+}
