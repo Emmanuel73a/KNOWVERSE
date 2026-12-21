@@ -24,7 +24,7 @@ export function CategoryVisual({
   if (src && !failed) {
     return (
       <div
-        className={`relative overflow-hidden bg-[#ECEFF3] dark:bg-[#1C222B] ${aspectClass} ${className}`}
+        className={`relative overflow-hidden bg-[#DDE9DF]/50 dark:bg-[#192620] ${aspectClass} ${className}`}
       >
         <img
           src={src}
@@ -32,7 +32,7 @@ export function CategoryVisual({
           referrerPolicy="no-referrer"
           loading="lazy"
           onError={() => setFailed(true)}
-          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          className="kv-zoom-media w-full h-full object-cover"
         />
       </div>
     );
@@ -41,12 +41,12 @@ export function CategoryVisual({
   // Intentional architectural SVG & typographic plate for Economics, Arts, or fallback
   return (
     <div
-      className={`relative overflow-hidden flex flex-col justify-between p-6 border-b border-[#E4E7EC] dark:border-[#262D38] bg-[#EEF1F5] dark:bg-[#161C26] text-[#111827] dark:text-[#F0F2F5] ${aspectClass} ${className}`}
+      className={`relative overflow-hidden flex flex-col justify-between p-6 border-b border-[#DCE2DC] dark:border-[#24342D] bg-[#EAF1EB] dark:bg-[#15221D] text-[#174C3C] dark:text-[#DDE9DF] ${aspectClass} ${className}`}
       aria-label={alt || category.name}
     >
       <svg
         viewBox="0 0 320 200"
-        className="absolute inset-0 w-full h-full opacity-[0.14] dark:opacity-[0.18]"
+        className="kv-zoom-media absolute inset-0 w-full h-full opacity-[0.14] dark:opacity-[0.2]"
         fill="none"
         aria-hidden="true"
       >
@@ -57,7 +57,7 @@ export function CategoryVisual({
             <line x1="20" y1="80" x2="300" y2="80" stroke="currentColor" strokeWidth="0.7" />
             <path d="M24 148 Q 95 140 135 96 T 296 42" stroke="currentColor" strokeWidth="2" />
             <path d="M24 62 Q 110 112 195 130 T 296 146" stroke="currentColor" strokeWidth="1.4" strokeDasharray="5 5" />
-            <circle cx="152" cy="108" r="5" fill="currentColor" />
+            <circle cx="152" cy="108" r="5" fill="#E9B949" />
           </>
         ) : (
           <>
@@ -70,12 +70,12 @@ export function CategoryVisual({
         )}
       </svg>
 
-      <div className="relative flex items-center justify-between text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0]">
+      <div className="relative flex items-center justify-between text-xs font-mono text-[#4E5D57] dark:text-[#9EB0A8]">
         <span>Section {category.letter}</span>
         <span>Archive Plate</span>
       </div>
       <div className="relative">
-        <p className="font-serif text-xl font-medium tracking-tight leading-snug max-w-[16ch]">
+        <p className="font-serif text-xl font-medium tracking-tight leading-snug max-w-[16ch] text-[#14201C] dark:text-[#EEF3F0]">
           {category.shortName}
         </p>
       </div>

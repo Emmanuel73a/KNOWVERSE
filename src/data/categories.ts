@@ -13,7 +13,7 @@ export const CATEGORIES: CategoryMeta[] = [
     isPrimary: true,
     imageUrl: '/src/assets/images/category_linguistics_1797786344718.jpg',
     imageAlt: 'Macro photograph of antique metal letterpress movable type blocks on cool slate stone.',
-    accentHex: '#1E3A8A',
+    accentHex: '#174C3C',
     subcategories: [
       'Word Origins & Etymology',
       'Unusual Linguistic Phenomena',
@@ -39,7 +39,7 @@ export const CATEGORIES: CategoryMeta[] = [
       'Literary theory, movements, narrative craft, poetry, prose, and seminal voices across African, Ghanaian, and world literature.',
     imageUrl: '/src/assets/images/category_literature_1797786344497.jpg',
     imageAlt: 'Stacked linen-bound hardcover books beside an open handmade manuscript in soft window light.',
-    accentHex: '#4338CA',
+    accentHex: '#2F6F58',
     subcategories: [
       'Literary Theories',
       'Literary Devices',
@@ -59,7 +59,7 @@ export const CATEGORIES: CategoryMeta[] = [
       'Breakthroughs in physics, biology, chemistry, astronomy, neuroscience, computation, AI, and environmental systems.',
     imageUrl: '/src/assets/images/category_science_1797786344500.jpg',
     imageAlt: 'Crystal optical prism splitting light beside a brass armillary sphere on pale limestone.',
-    accentHex: '#0F766E',
+    accentHex: '#1E6B63',
     subcategories: [
       'Physics',
       'Chemistry',
@@ -80,7 +80,7 @@ export const CATEGORIES: CategoryMeta[] = [
       'Ancient societies, African and Ghanaian heritage, major world turning points, and widely held historical misconceptions.',
     imageUrl: '/src/assets/images/category_history_1797786344841.jpg',
     imageAlt: 'Antique West African cast brass Akan geometric goldweights on a pale museum pedestal.',
-    accentHex: '#8C5E14',
+    accentHex: '#B68523',
     subcategories: [
       'Ancient Civilisations',
       'African History',
@@ -99,7 +99,7 @@ export const CATEGORIES: CategoryMeta[] = [
       'Conceptual frameworks, logical fallacies, cognitive biases, ethical dilemmas, psychological theories, and paradoxes.',
     imageUrl: '/src/assets/images/category_philosophy_1797786345210.jpg',
     imageAlt: 'Upward view of a sculptural minimalist stone spiral staircase forming a geometric curve.',
-    accentHex: '#334155',
+    accentHex: '#355148',
     subcategories: [
       'Philosophical Concepts',
       'Logical Fallacies',
@@ -116,7 +116,7 @@ export const CATEGORIES: CategoryMeta[] = [
     shortName: 'Economics',
     description:
       'Economic models, financial literacy, entrepreneurship, political institutions, sociology, and collective human behaviour.',
-    accentHex: '#155E75',
+    accentHex: '#255B54',
     subcategories: [
       'Economic Theories',
       'Financial Literacy',
@@ -133,7 +133,7 @@ export const CATEGORIES: CategoryMeta[] = [
     shortName: 'Arts & Culture',
     description:
       'Music, cinema, visual traditions, geography, architecture, cultural practices, and curious everyday phenomena.',
-    accentHex: '#6D28D9',
+    accentHex: '#7A6326',
     subcategories: [
       'Music',
       'Film',

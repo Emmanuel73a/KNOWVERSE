@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Award, CheckCircle2 } from 'lucide-react';
+import { Award, CheckCircle2, Flame } from 'lucide-react';
 import { BADGE_DEFINITIONS, type BadgeStats } from '../data/badges';
 import { CATEGORIES, CATEGORY_MAP } from '../data/categories';
 import type {
@@ -10,6 +10,7 @@ import type {
 } from '../types';
 import { DiscoveryCard } from './DiscoveryCard';
 import { FlashcardsDeck } from './FlashcardsDeck';
+import { StaggerGrid, StaggerItem } from './MotionPrimitives';
 
 interface MyLearningViewProps {
   initialTab?: 'overview' | 'saved' | 'flashcards' | 'badges' | 'notes';
@@ -73,14 +74,14 @@ export function MyLearningView({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 space-y-10">
-      <header className="space-y-2 border-b border-[#E4E7EC] dark:border-[#262D38] pb-8">
-        <p className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0]">
+      <header className="space-y-2 border-b border-[#DCE2DC] dark:border-[#24342D] pb-8">
+        <p className="text-xs font-mono text-[#174C3C] dark:text-[#7FD1AE]">
           Personal Study Record
         </p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#111827] dark:text-[#F0F2F5]">
+        <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#14201C] dark:text-[#EEF3F0]">
           My Learning
         </h1>
-        <p className="text-sm text-[#525B6B] dark:text-[#9BA3B0] max-w-2xl">
+        <p className="text-sm text-[#4E5D57] dark:text-[#9EB0A8] max-w-2xl">
           Track your reading consistency, revisit bookmarked concepts, review flashcards, and cultivate depth across disciplines.
         </p>
 
@@ -91,10 +92,10 @@ export function MyLearningView({
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`px-4 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-4 py-2 text-xs font-medium rounded-lg transition-all duration-200 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer ${
                 tab === t.id
-                  ? 'bg-[#111827] dark:bg-[#F0F2F5] text-white dark:text-[#111827]'
-                  : 'bg-[#EEF1F5] dark:bg-[#1C222B] text-[#424B5A] dark:text-[#C5CCD6] hover:bg-[#E4E7EC] dark:hover:bg-[#262E3A]'
+                  ? 'bg-[#174C3C] dark:bg-[#E9B949] text-white dark:text-[#14201C] shadow-sm'
+                  : 'bg-[#DDE9DF]/65 dark:bg-[#192822] text-[#3F4E48] dark:text-[#C4D3CB] hover:bg-[#DDE9DF] dark:hover:bg-[#21352D]'
               }`}
             >
               {t.label}
@@ -106,28 +107,32 @@ export function MyLearningView({
       {/* Progress KPI Row */}
       {tab === 'overview' && (
         <div className="space-y-10">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <StaggerGrid gridKey="learn-kpi" className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {[
-              { label: 'Current streak', value: `${streakCount} ${streakCount === 1 ? 'day' : 'days'}` },
-              { label: 'Discoveries read', value: String(completedList.length) },
-              { label: 'Quizzes passed', value: String(quizzesPassed) },
-              { label: 'Categories explored', value: `${categoriesExplored.size} / 7` },
+              { label: 'Current streak', value: `${streakCount} ${streakCount === 1 ? 'day' : 'days'}`, isStreak: true },
+              { label: 'Discoveries read', value: String(completedList.length), isStreak: false },
+              { label: 'Quizzes passed', value: String(quizzesPassed), isStreak: false },
+              { label: 'Categories explored', value: `${categoriesExplored.size} / 7`, isStreak: false },
             ].map((stat) => (
-              <div
-                key={stat.label}
-                className="border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] rounded-xl p-6"
-              >
-                <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mb-2">{stat.label}</p>
-                <p className="font-serif text-3xl font-medium text-[#111827] dark:text-[#F0F2F5] tabular-nums">
-                  {stat.value}
-                </p>
-              </div>
+              <StaggerItem key={stat.label}>
+                <div className="kv-discovery-card group border rounded-xl p-6 h-full">
+                  <p className="text-xs text-[#4E5D57] dark:text-[#9EB0A8] mb-2 inline-flex items-center gap-1.5">
+                    {stat.label}
+                    {stat.isStreak && (
+                      <Flame className="w-3.5 h-3.5 kv-streak-icon text-[#D49724] dark:text-[#E9B949]" />
+                    )}
+                  </p>
+                  <p className="font-serif text-3xl font-medium text-[#14201C] dark:text-[#EEF3F0] tabular-nums group-hover:text-[#174C3C] dark:group-hover:text-[#7FD1AE] transition-colors">
+                    {stat.value}
+                  </p>
+                </div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
 
           {/* Discipline Coverage */}
-          <section className="border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] rounded-xl p-6 sm:p-8">
-            <h2 className="font-serif text-xl font-medium text-[#111827] dark:text-[#F0F2F5] mb-6">
+          <section className="border border-[#DCE2DC] dark:border-[#24342D] bg-white dark:bg-[#141F1B] rounded-xl p-6 sm:p-8">
+            <h2 className="font-serif text-xl font-medium text-[#14201C] dark:text-[#EEF3F0] mb-6">
               Discipline Coverage
             </h2>
             <div className="space-y-4">
@@ -137,18 +142,18 @@ export function MyLearningView({
                 const pct = totalInCat > 0 ? Math.min(100, Math.round((readInCat / totalInCat) * 100)) : 0;
 
                 return (
-                  <div key={cat.id} className="space-y-1.5">
+                  <div key={cat.id} className="space-y-1.5 group">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-[#111827] dark:text-[#F0F2F5] font-medium">
+                      <span className="text-[#14201C] dark:text-[#EEF3F0] font-medium group-hover:text-[#174C3C] dark:group-hover:text-[#7FD1AE] transition-colors">
                         {cat.letter}. {cat.name}
                       </span>
-                      <span className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] tabular-nums">
+                      <span className="text-xs font-mono text-[#4E5D57] dark:text-[#9EB0A8] tabular-nums">
                         {readInCat} / {totalInCat}
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-[#ECEFF3] dark:bg-[#232A35] overflow-hidden">
+                    <div className="h-2 rounded-full bg-[#DDE9DF]/65 dark:bg-[#1E3129] overflow-hidden">
                       <div
-                        className="h-full rounded-full transition-all duration-300"
+                        className="h-full rounded-full transition-all duration-500 ease-out"
                         style={{ width: `${pct}%`, backgroundColor: cat.accentHex }}
                       />
                     </div>
@@ -160,37 +165,37 @@ export function MyLearningView({
 
           {/* Completed History */}
           <section>
-            <h2 className="font-serif text-xl font-medium text-[#111827] dark:text-[#F0F2F5] mb-4">
+            <h2 className="font-serif text-xl font-medium text-[#14201C] dark:text-[#EEF3F0] mb-4">
               Reading History
             </h2>
             {completedList.length === 0 ? (
-              <p className="text-sm text-[#525B6B] dark:text-[#9BA3B0] py-6">
+              <p className="text-sm text-[#4E5D57] dark:text-[#9EB0A8] py-6">
                 No completed discoveries yet. Open today’s featured concept and mark it complete to begin your record.
               </p>
             ) : (
-              <div className="divide-y divide-[#E4E7EC] dark:divide-[#262D38] border-y border-[#E4E7EC] dark:border-[#262D38]">
+              <div className="divide-y divide-[#DCE2DC] dark:divide-[#24342D] border-y border-[#DCE2DC] dark:border-[#24342D]">
                 {completedList.map((item) => {
                   const full = allDiscoveries.find((d) => d.id === item.discoveryId);
                   return (
                     <div
                       key={item.discoveryId}
-                      className="py-4 flex flex-wrap items-center justify-between gap-4"
+                      className="py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[#DDE9DF]/25 dark:hover:bg-[#192822]/60 px-2 -mx-2 rounded-lg transition-colors"
                     >
                       <div>
                         <button
                           type="button"
                           onClick={() => full && onOpenDiscovery(full)}
-                          className="font-serif text-lg text-[#111827] dark:text-[#F0F2F5] hover:text-[#1E3A8A] dark:hover:text-[#93C5FD] transition-colors cursor-pointer"
+                          className="font-serif text-lg text-[#14201C] dark:text-[#EEF3F0] hover:text-[#174C3C] dark:hover:text-[#7FD1AE] transition-colors cursor-pointer"
                         >
                           {item.title}
                         </button>
-                        <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mt-0.5 tabular-nums">
+                        <p className="text-xs text-[#4E5D57] dark:text-[#9EB0A8] mt-0.5 tabular-nums">
                           {CATEGORY_MAP[item.categoryId]?.shortName}
                           {item.completedDate ? ` · ${item.completedDate}` : ''}
                           {item.quizAttempts > 0 ? ` · Best quiz: ${item.quizBestScore}%` : ''}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F766E] dark:text-[#5EEAD4]">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#174C3C] dark:text-[#7FD1AE]">
                         <CheckCircle2 className="w-4 h-4" />
                         Completed
                       </span>
@@ -207,34 +212,35 @@ export function MyLearningView({
       {tab === 'saved' && (
         <div>
           {savedDiscoveries.length === 0 ? (
-            <div className="border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] rounded-xl p-10 text-center">
-              <h3 className="font-serif text-xl font-medium text-[#111827] dark:text-[#F0F2F5] mb-2">
+            <div className="border border-[#DCE2DC] dark:border-[#24342D] bg-white dark:bg-[#141F1B] rounded-xl p-10 text-center">
+              <h3 className="font-serif text-xl font-medium text-[#14201C] dark:text-[#EEF3F0] mb-2">
                 Your saved collection is empty
               </h3>
-              <p className="text-sm text-[#525B6B] dark:text-[#9BA3B0] max-w-md mx-auto mb-6">
+              <p className="text-sm text-[#4E5D57] dark:text-[#9EB0A8] max-w-md mx-auto mb-6">
                 Bookmark intriguing concepts while reading so you can revisit them anytime.
               </p>
               <button
                 type="button"
                 onClick={onExploreLibrary}
-                className="px-4 py-2 text-sm font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] transition-colors cursor-pointer"
+                className="kv-btn-primary px-4 py-2 text-sm font-medium rounded-lg cursor-pointer"
               >
                 Explore discoveries
               </button>
             </div>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <StaggerGrid gridKey="learn-saved" className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {savedDiscoveries.map((d) => (
-                <DiscoveryCard
-                  key={d.id}
-                  discovery={d}
-                  isSaved={true}
-                  isCompleted={Boolean(progressMap[d.id]?.completed)}
-                  onOpen={onOpenDiscovery}
-                  onToggleSave={onToggleSave}
-                />
+                <StaggerItem key={d.id} className="h-full">
+                  <DiscoveryCard
+                    discovery={d}
+                    isSaved={true}
+                    isCompleted={Boolean(progressMap[d.id]?.completed)}
+                    onOpen={onOpenDiscovery}
+                    onToggleSave={onToggleSave}
+                  />
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           )}
         </div>
       )}
@@ -250,55 +256,56 @@ export function MyLearningView({
 
       {/* Achievement Badges */}
       {tab === 'badges' && (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerGrid gridKey="learn-badges" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {BADGE_DEFINITIONS.map((badge) => {
             const earned = badge.isEarned(badgeStats);
             const prog = badge.progress(badgeStats);
             const pct = Math.round((prog.current / prog.target) * 100);
             return (
-              <div
-                key={badge.id}
-                className={`border rounded-xl p-6 transition-colors ${
-                  earned
-                    ? 'border-[#1E3A8A]/40 dark:border-[#60A5FA]/40 bg-[#F4F7FC] dark:bg-[#141D2B]'
-                    : 'border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22]'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3 mb-4">
-                  <Award
-                    className={`w-6 h-6 shrink-0 ${
-                      earned
-                        ? 'text-[#1E3A8A] dark:text-[#93C5FD]'
-                        : 'text-[#98A2B3] dark:text-[#4B5563]'
-                    }`}
-                  />
-                  <span className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] tabular-nums">
-                    {earned ? 'Earned' : `${prog.current}/${prog.target}`}
-                  </span>
+              <StaggerItem key={badge.id}>
+                <div
+                  className={`kv-discovery-card group border rounded-xl p-6 h-full ${
+                    earned
+                      ? 'border-[#174C3C]/45 dark:border-[#E9B949]/45 bg-[#EEF5EF] dark:bg-[#192B24]'
+                      : ''
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3 mb-4">
+                    <Award
+                      className={`w-6 h-6 shrink-0 transition-transform duration-300 group-hover:scale-110 ${
+                        earned
+                          ? 'text-[#174C3C] dark:text-[#E9B949]'
+                          : 'text-[#8C9B94] dark:text-[#4F635A]'
+                      }`}
+                    />
+                    <span className="text-xs font-mono text-[#4E5D57] dark:text-[#9EB0A8] tabular-nums">
+                      {earned ? 'Earned' : `${prog.current}/${prog.target}`}
+                    </span>
+                  </div>
+                  <h3 className="font-serif text-lg font-medium text-[#14201C] dark:text-[#EEF3F0] mb-1.5">
+                    {badge.title}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-[#4E5D57] dark:text-[#9EB0A8] mb-4">
+                    {badge.description}
+                  </p>
+                  <div className="h-1.5 rounded-full bg-[#DCE2DC] dark:bg-[#24342D] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#174C3C] dark:bg-[#E9B949] transition-all duration-500"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
                 </div>
-                <h3 className="font-serif text-lg font-medium text-[#111827] dark:text-[#F0F2F5] mb-1.5">
-                  {badge.title}
-                </h3>
-                <p className="text-xs leading-relaxed text-[#525B6B] dark:text-[#9BA3B0] mb-4">
-                  {badge.description}
-                </p>
-                <div className="h-1.5 rounded-full bg-[#E4E7EC] dark:bg-[#262D38] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#1E3A8A] dark:bg-[#60A5FA] transition-all duration-300"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              </div>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerGrid>
       )}
 
       {/* Personal Notes */}
       {tab === 'notes' && (
         <div className="space-y-4">
           {notesList.length === 0 ? (
-            <p className="text-sm text-[#525B6B] dark:text-[#9BA3B0] py-6">
+            <p className="text-sm text-[#4E5D57] dark:text-[#9EB0A8] py-6">
               You have not written any study notes yet. Open any discovery to jot down reflections or personal examples.
             </p>
           ) : (
@@ -307,21 +314,21 @@ export function MyLearningView({
               return (
                 <article
                   key={item.discoveryId}
-                  className="border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] rounded-xl p-6"
+                  className="kv-discovery-card group border rounded-xl p-6"
                 >
                   <div className="flex items-baseline justify-between gap-4 mb-2">
                     <button
                       type="button"
                       onClick={() => full && onOpenDiscovery(full)}
-                      className="font-serif text-lg font-medium text-[#111827] dark:text-[#F0F2F5] hover:text-[#1E3A8A] dark:hover:text-[#93C5FD] cursor-pointer"
+                      className="font-serif text-lg font-medium text-[#14201C] dark:text-[#EEF3F0] group-hover:text-[#174C3C] dark:group-hover:text-[#7FD1AE] transition-colors cursor-pointer"
                     >
                       {item.title}
                     </button>
-                    <span className="text-xs text-[#525B6B] dark:text-[#9BA3B0]">
+                    <span className="text-xs text-[#4E5D57] dark:text-[#9EB0A8]">
                       {CATEGORY_MAP[item.categoryId]?.shortName}
                     </span>
                   </div>
-                  <p className="text-sm leading-relaxed text-[#424B5A] dark:text-[#C5CCD6] whitespace-pre-line">
+                  <p className="text-sm leading-relaxed text-[#3F4E48] dark:text-[#C4D3CB] whitespace-pre-line">
                     {item.note}
                   </p>
                 </article>

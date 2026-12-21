@@ -8,8 +8,6 @@ import {
   GraduationCap,
   Plus,
   Bookmark,
-  Sun,
-  Moon,
   ArrowRight,
   User as UserIcon,
   Shuffle,
@@ -19,6 +17,7 @@ import {
   Bell,
   Menu,
 } from 'lucide-react';
+import { MotionConfig, AnimatePresence, motion } from 'framer-motion';
 import type { User } from 'firebase/auth';
 import { CATEGORIES, CATEGORY_MAP, HERO_IMAGE_URL } from './data/categories';
 import { SEED_DISCOVERIES, getTodaysDiscovery } from './data/seedDiscoveries';
@@ -54,6 +53,7 @@ import {
 import { generateDiscoveryFromAI } from './lib/api';
 import { shouldSendToday, showDiscoveryNotification } from './lib/notifications';
 import { CategoryVisual } from './components/CategoryVisual';
+import { CategoryCard } from './components/CategoryCard';
 import { DiscoveryCard } from './components/DiscoveryCard';
 import { DiscoveryReader } from './components/DiscoveryReader';
 import { GenerateDiscoveryModal } from './components/GenerateDiscoveryModal';
@@ -61,6 +61,14 @@ import { MyLearningView } from './components/MyLearningView';
 import { AccountView } from './components/AccountView';
 import { SettingsView } from './components/SettingsView';
 import { DashboardView } from './components/DashboardView';
+import {
+  KV_EASE,
+  PageTransition,
+  ScrollReveal,
+  StaggerGrid,
+  StaggerItem,
+  ThemeToggleIcon,
+} from './components/MotionPrimitives';
 
 const GUEST_STORAGE_KEY = 'knowverse_guest_state_v1';
 
@@ -143,6 +151,8 @@ export default function App() {
   } | null>(null);
   const [categoriesMenuOpen, setCategoriesMenuOpen] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [heroBookmarkPop, setHeroBookmarkPop] = useState(0);
+  const [reminderKey, setReminderKey] = useState(0);
 
   // Explore & Library filters
   const [exploreCategory, setExploreCategory] = useState<CategoryId | 'all'>('all');
@@ -432,6 +442,7 @@ export default function App() {
   }, [allDiscoveries]);
 
   const triggerInAppReminder = useCallback((discovery: Discovery, isEveningReview = false) => {
+    setReminderKey((k) => k + 1);
     setInAppReminder({
       discovery,
       title: isEveningReview
@@ -816,9 +827,10 @@ export default function App() {
   const quizzesPassedCount = Object.values(progressMap).filter((p) => p.quizPassed).length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F9FB] dark:bg-[#0D1117] text-[#111827] dark:text-[#F0F2F5] transition-colors duration-200 pb-16 md:pb-0">
+    <MotionConfig reducedMotion="user">
+    <div className="min-h-screen flex flex-col bg-[#F8F7F2] dark:bg-[#0E1512] text-[#14201C] dark:text-[#EEF3F0] transition-colors duration-250 pb-16 md:pb-0">
       {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
-      <header className="sticky top-0 z-30 border-b border-[#E4E7EC] dark:border-[#262D38] bg-[#F8F9FB]/95 dark:bg-[#0D1117]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-[#DCE2DC] dark:border-[#24342D] bg-[#F8F7F2]/92 dark:bg-[#0E1512]/92 backdrop-blur-md transition-colors duration-250">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Categories hamburger + single text element wordmark */}
           <div className="flex items-center gap-3 shrink-0">
@@ -828,23 +840,23 @@ export default function App() {
               aria-label="Browse categories"
               aria-expanded={categoriesMenuOpen}
               aria-controls="categories-drawer"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] text-[#111827] dark:text-[#F0F2F5] hover:border-[#98A2B3] dark:hover:border-[#4A5568] transition-colors cursor-pointer shrink-0"
+              className="kv-btn-secondary group inline-flex items-center justify-center w-9 h-9 rounded-lg cursor-pointer shrink-0"
             >
-              <Menu className="w-4 h-4" />
+              <Menu className="w-4 h-4 transition-transform duration-200 group-hover:scale-110" />
             </button>
             <button
               type="button"
               onClick={() => navigate('home')}
-              className="font-serif text-xl font-semibold tracking-tight text-[#111827] dark:text-[#F0F2F5] whitespace-nowrap shrink-0 cursor-pointer"
+              className="font-serif text-xl font-semibold tracking-tight text-[#14201C] dark:text-[#EEF3F0] hover:text-[#174C3C] dark:hover:text-[#7FD1AE] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer"
             >
               KNOWVERSE
             </button>
           </div>
 
-          {/* Zone 2: clean single-line text links */}
+          {/* Zone 2: clean single-line text links with left-to-right animated underline */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-3.5 lg:gap-5 text-[13px] lg:text-sm font-medium"
+            className="hidden md:flex items-center gap-1 lg:gap-1.5 text-[13px] lg:text-sm font-medium"
           >
             {(
               [
@@ -862,11 +874,12 @@ export default function App() {
                 <button
                   key={item.id}
                   type="button"
+                  data-active={active ? 'true' : 'false'}
                   onClick={() => navigate(item.id)}
-                  className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`kv-nav-link px-2.5 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'border-[#1E3A8A] dark:border-[#60A5FA] text-[#111827] dark:text-[#F0F2F5]'
-                      : 'border-transparent text-[#525B6B] dark:text-[#9BA3B0] hover:text-[#111827] dark:hover:text-[#F0F2F5]'
+                      ? 'bg-[#DDE9DF]/70 dark:bg-[#1D2E27] text-[#174C3C] dark:text-[#E9B949]'
+                      : 'text-[#4E5D57] dark:text-[#9EB0A8] hover:text-[#174C3C] dark:hover:text-[#7FD1AE] hover:bg-[#DDE9DF]/35 dark:hover:bg-[#182620]'
                   }`}
                 >
                   {item.label}
@@ -879,13 +892,13 @@ export default function App() {
           <button
             type="button"
             onClick={() => navigate('account')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`group inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 ${
               !activeDiscovery && view === 'account'
-                ? 'border-[#1E3A8A] dark:border-[#60A5FA] bg-[#EFF6FF] dark:bg-[#162338] text-[#1E3A8A] dark:text-[#BFDBFE]'
-                : 'border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] text-[#111827] dark:text-[#F0F2F5] hover:border-[#98A2B3] dark:hover:border-[#4A5568]'
+                ? 'border-[#174C3C] dark:border-[#E9B949] bg-[#DDE9DF]/75 dark:bg-[#1D2E27] text-[#174C3C] dark:text-[#E9B949]'
+                : 'kv-btn-secondary'
             }`}
           >
-            <UserIcon className="w-3.5 h-3.5" />
+            <UserIcon className="w-3.5 h-3.5 kv-nav-icon" />
             <span>{firebaseUser ? profile.displayName.split(' ')[0] : 'Account'}</span>
           </button>
         </div>
@@ -893,7 +906,9 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1">
+        <AnimatePresence mode="wait">
         {activeDiscovery ? (
+          <PageTransition pageKey={`discovery-${activeDiscovery.id}`}>
           <DiscoveryReader
             discovery={activeDiscovery}
             allDiscoveries={allDiscoveries}
@@ -911,13 +926,15 @@ export default function App() {
             isAuthenticated={Boolean(firebaseUser)}
             onSignIn={() => handleSignIn(false)}
           />
+          </PageTransition>
         ) : view === 'home' ? (
+          <PageTransition pageKey="view-home">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20 space-y-12">
             {/* Hero Daily Discovery Split */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
               <div className="lg:col-span-7 flex flex-col justify-center">
-                <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mb-4">
-                  <span className="font-semibold text-[#1E3A8A] dark:text-[#93C5FD]">
+                <p className="text-xs text-[#4E5D57] dark:text-[#9EB0A8] mb-4">
+                  <span className="font-semibold text-[#174C3C] dark:text-[#E9B949]">
                     Today’s Discovery
                   </span>
                   <span aria-hidden="true" className="mx-2">·</span>
@@ -928,17 +945,17 @@ export default function App() {
                   <span className="tabular-nums">{todayDiscovery.readTimeMinutes} min read</span>
                 </p>
 
-                <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-medium tracking-tight leading-[1.08] text-[#111827] dark:text-[#F0F2F5] mb-4">
+                <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-medium tracking-tight leading-[1.08] text-[#14201C] dark:text-[#EEF3F0] mb-4">
                   {todayDiscovery.title}
                 </h1>
 
                 {todayDiscovery.pronunciation && (
-                  <p className="font-mono text-sm text-[#525B6B] dark:text-[#9BA3B0] mb-5">
+                  <p className="font-mono text-sm text-[#4E5D57] dark:text-[#9EB0A8] mb-5">
                     {todayDiscovery.pronunciation}
                   </p>
                 )}
 
-                <p className="text-base sm:text-lg leading-relaxed text-[#424B5A] dark:text-[#C5CCD6] max-w-[56ch] mb-8">
+                <p className="text-base sm:text-lg leading-relaxed text-[#3F4E48] dark:text-[#C4D3CB] max-w-[56ch] mb-8">
                   {todayDiscovery.concept}
                 </p>
 
@@ -946,42 +963,56 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => openDiscovery(todayDiscovery)}
-                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] transition-colors cursor-pointer whitespace-nowrap"
+                    className="kv-btn-primary group inline-flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-lg cursor-pointer whitespace-nowrap"
                   >
                     Read today’s discovery
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-4 h-4 kv-arrow-right" />
                   </button>
                   <button
                     type="button"
                     onClick={openSurpriseDiscovery}
-                    className="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-lg border border-[#D0D5DD] dark:border-[#303846] bg-white dark:bg-[#161B22] text-[#111827] dark:text-[#F0F2F5] hover:bg-[#F2F4F7] dark:hover:bg-[#1F2630] transition-colors cursor-pointer whitespace-nowrap"
+                    className="kv-btn-secondary group inline-flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-lg cursor-pointer whitespace-nowrap"
                   >
-                    <Shuffle className="w-4 h-4" />
+                    <Shuffle className="w-4 h-4 transition-transform duration-300 group-hover:rotate-12" />
                     Surprise me
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleToggleSave(todayDiscovery)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-2 text-sm text-[#525B6B] dark:text-[#9BA3B0] hover:text-[#1E3A8A] dark:hover:text-[#93C5FD] transition-colors cursor-pointer whitespace-nowrap"
+                    onClick={() => {
+                      setHeroBookmarkPop((k) => k + 1);
+                      handleToggleSave(todayDiscovery);
+                    }}
+                    className={`kv-btn-ghost group inline-flex items-center gap-1.5 px-3 py-2.5 text-sm rounded-lg cursor-pointer whitespace-nowrap ${
+                      savedSet.has(todayDiscovery.id)
+                        ? 'text-[#174C3C] dark:text-[#E9B949] bg-[#DDE9DF]/65 dark:bg-[#1D2E27] font-medium'
+                        : 'text-[#4E5D57] dark:text-[#9EB0A8] hover:text-[#174C3C] dark:hover:text-[#7FD1AE] hover:bg-[#DDE9DF]/45 dark:hover:bg-[#182620]'
+                    }`}
                   >
-                    <Bookmark
-                      className="w-4 h-4"
-                      fill={savedSet.has(todayDiscovery.id) ? 'currentColor' : 'none'}
-                    />
+                    <span key={heroBookmarkPop} className={heroBookmarkPop > 0 ? 'inline-flex kv-bookmark-pop' : 'inline-flex'}>
+                      <Bookmark
+                        className="w-4 h-4 transition-transform duration-200 group-hover:scale-110"
+                        fill={savedSet.has(todayDiscovery.id) ? 'currentColor' : 'none'}
+                      />
+                    </span>
                     {savedSet.has(todayDiscovery.id) ? 'Saved' : 'Save'}
                   </button>
                 </div>
               </div>
 
               <div className="lg:col-span-5">
-                <div className="h-full min-h-[260px] rounded-xl overflow-hidden border border-[#E4E7EC] dark:border-[#262D38] bg-[#ECEFF3] dark:bg-[#161B22]">
+                <button
+                  type="button"
+                  onClick={() => openDiscovery(todayDiscovery)}
+                  aria-label={`Read today’s discovery: ${todayDiscovery.title}`}
+                  className="kv-discovery-card group block w-full h-full min-h-[260px] rounded-xl overflow-hidden border bg-[#DDE9DF]/45 dark:bg-[#141F1B] cursor-pointer text-left"
+                >
                   {!heroImgFailed ? (
                     <img
                       src={HERO_IMAGE_URL}
                       alt="Antique open lexicon dictionary, brass magnifying loupe, fountain pen, and phonetic sketch notebook on pale stone."
                       referrerPolicy="no-referrer"
                       onError={() => setHeroImgFailed(true)}
-                      className="w-full h-full object-cover"
+                      className="kv-zoom-media w-full h-full object-cover"
                     />
                   ) : (
                     <CategoryVisual
@@ -990,61 +1021,81 @@ export default function App() {
                       className="w-full h-full"
                     />
                   )}
-                </div>
+                  <div className="kv-discovery-reveal absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#102820]/90 via-[#102820]/70 to-transparent text-white flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] text-[#E9B949] font-medium">
+                        {CATEGORY_MAP[todayDiscovery.categoryId].shortName} · {todayDiscovery.readTimeMinutes} min read
+                      </p>
+                      <p className="font-serif text-base font-medium leading-tight mt-0.5">
+                        {todayDiscovery.title}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap shrink-0">
+                      Discover
+                      <ArrowRight className="w-3.5 h-3.5 kv-arrow-right" />
+                    </span>
+                  </div>
+                </button>
               </div>
             </section>
 
             {/* Quiet Navigation Strip */}
-            <section className="border-t border-[#E4E7EC] dark:border-[#262D38] pt-7 flex flex-wrap items-center justify-between gap-4 text-sm">
-              <button
-                type="button"
-                onClick={() => setCategoriesMenuOpen(true)}
-                className="inline-flex items-center gap-2 font-medium text-[#111827] dark:text-[#F0F2F5] hover:text-[#1E3A8A] dark:hover:text-[#93C5FD] transition-colors cursor-pointer"
-              >
-                <Menu className="w-4 h-4" />
-                Browse all {CATEGORIES.length} categories
-              </button>
-              <div className="flex flex-wrap items-center gap-6">
+            <ScrollReveal>
+              <section className="border-t border-[#DCE2DC] dark:border-[#24342D] pt-7 flex flex-wrap items-center justify-between gap-4 text-sm">
                 <button
                   type="button"
-                  onClick={() => navigate('linguists-corner')}
-                  className="text-[#525B6B] dark:text-[#9BA3B0] hover:text-[#1E3A8A] dark:hover:text-[#93C5FD] transition-colors cursor-pointer whitespace-nowrap"
+                  onClick={() => setCategoriesMenuOpen(true)}
+                  className="group inline-flex items-center gap-2 font-medium text-[#14201C] dark:text-[#EEF3F0] hover:text-[#174C3C] dark:hover:text-[#7FD1AE] transition-colors cursor-pointer"
                 >
-                  The Linguist’s Corner →
+                  <Menu className="w-4 h-4 transition-transform duration-200 group-hover:scale-110" />
+                  Browse all {CATEGORIES.length} categories
                 </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('library')}
-                  className="text-[#525B6B] dark:text-[#9BA3B0] hover:text-[#1E3A8A] dark:hover:text-[#93C5FD] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Full Library →
-                </button>
-              </div>
-            </section>
+                <div className="flex flex-wrap items-center gap-6">
+                  <button
+                    type="button"
+                    onClick={() => navigate('linguists-corner')}
+                    className="group inline-flex items-center gap-1 text-[#4E5D57] dark:text-[#9EB0A8] hover:text-[#174C3C] dark:hover:text-[#7FD1AE] transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    The Linguist’s Corner
+                    <ArrowRight className="w-3.5 h-3.5 kv-arrow-right" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('library')}
+                    className="group inline-flex items-center gap-1 text-[#4E5D57] dark:text-[#9EB0A8] hover:text-[#174C3C] dark:hover:text-[#7FD1AE] transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Full Library
+                    <ArrowRight className="w-3.5 h-3.5 kv-arrow-right" />
+                  </button>
+                </div>
+              </section>
+            </ScrollReveal>
           </div>
+          </PageTransition>
         ) : view === 'linguists-corner' ? (
+          <PageTransition pageKey="view-linguists">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 space-y-10">
-            <header className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center border-b border-[#E4E7EC] dark:border-[#262D38] pb-10">
+            <header className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center border-b border-[#DCE2DC] dark:border-[#24342D] pb-10">
               <div className="lg:col-span-7 space-y-4">
-                <p className="text-xs font-mono text-[#8C5E14] dark:text-[#FBBF24]">
+                <p className="text-xs font-mono text-[#8A6110] dark:text-[#E9B949]">
                   Category A · Primary Sanctuary
                 </p>
-                <h1 className="font-serif text-4xl sm:text-5xl font-medium tracking-tight text-[#111827] dark:text-[#F0F2F5]">
+                <h1 className="font-serif text-4xl sm:text-5xl font-medium tracking-tight text-[#14201C] dark:text-[#EEF3F0]">
                   The Linguist’s Corner
                 </h1>
-                <p className="text-base leading-relaxed text-[#424B5A] dark:text-[#C5CCD6] max-w-[56ch]">
+                <p className="text-base leading-relaxed text-[#3F4E48] dark:text-[#C4D3CB] max-w-[56ch]">
                   Etymology, semantics, pragmatics, phonetics, syntax, and the captivating hidden mechanics of English and human language—including African and Ghanaian discourse traditions.
                 </p>
                 <button
                   type="button"
                   onClick={() => openGenerator('linguistics')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] transition-colors cursor-pointer"
+                  className="kv-btn-primary group inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-4 h-4 transition-transform duration-200 group-hover:rotate-90" />
                   Discover a new linguistic concept
                 </button>
               </div>
-              <div className="lg:col-span-5 rounded-xl overflow-hidden border border-[#E4E7EC] dark:border-[#262D38]">
+              <div className="group lg:col-span-5 rounded-xl overflow-hidden border border-[#DCE2DC] dark:border-[#24342D] transition-all duration-300 hover:border-[#174C3C] dark:hover:border-[#6CC39F] hover:shadow-[var(--kv-card-shadow-hover)]">
                 <CategoryVisual categoryId="linguistics" aspectClass="aspect-[16/10]" />
               </div>
             </header>
@@ -1055,10 +1106,10 @@ export default function App() {
                   key={sub}
                   type="button"
                   onClick={() => setLinguistSubfilter(sub)}
-                  className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-all duration-200 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer ${
                     linguistSubfilter === sub
-                      ? 'bg-[#111827] dark:bg-[#F0F2F5] text-white dark:text-[#111827]'
-                      : 'bg-[#EEF1F5] dark:bg-[#1C222B] text-[#424B5A] dark:text-[#C5CCD6] hover:bg-[#E4E7EC] dark:hover:bg-[#262E3A]'
+                      ? 'bg-[#174C3C] dark:bg-[#E9B949] text-white dark:text-[#14201C] shadow-sm'
+                      : 'bg-[#DDE9DF]/65 dark:bg-[#192822] text-[#3F4E48] dark:text-[#C4D3CB] hover:bg-[#DDE9DF] dark:hover:bg-[#21352D]'
                   }`}
                 >
                   {sub === 'all' ? 'All Linguistics' : sub}
@@ -1066,62 +1117,97 @@ export default function App() {
               ))}
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <StaggerGrid gridKey={`ling-${linguistSubfilter}`} className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {linguistDiscoveries
                 .filter((d) =>
                   linguistSubfilter === 'all' ? true : d.subcategory === linguistSubfilter
                 )
                 .map((d) => (
-                  <DiscoveryCard
-                    key={d.id}
-                    discovery={d}
-                    isSaved={savedSet.has(d.id)}
-                    isCompleted={Boolean(progressMap[d.id]?.completed)}
-                    onOpen={openDiscovery}
-                    onToggleSave={handleToggleSave}
-                  />
+                  <StaggerItem key={d.id} className="h-full">
+                    <DiscoveryCard
+                      discovery={d}
+                      isSaved={savedSet.has(d.id)}
+                      isCompleted={Boolean(progressMap[d.id]?.completed)}
+                      onOpen={openDiscovery}
+                      onToggleSave={handleToggleSave}
+                    />
+                  </StaggerItem>
                 ))}
-            </div>
+            </StaggerGrid>
           </div>
+          </PageTransition>
         ) : view === 'explore' || view === 'library' ? (
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 space-y-8">
-            <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E4E7EC] dark:border-[#262D38] pb-6">
+          <PageTransition pageKey={`view-${view}`}>
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 space-y-10">
+            <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#DCE2DC] dark:border-[#24342D] pb-6">
               <div>
-                <p className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] mb-1.5">
+                <p className="text-xs font-mono text-[#174C3C] dark:text-[#7FD1AE] mb-1.5">
                   {view === 'library' ? 'Published Archive' : 'Browse Disciplines'}
                 </p>
-                <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#111827] dark:text-[#F0F2F5]">
+                <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#14201C] dark:text-[#EEF3F0]">
                   {view === 'library' ? 'Knowledge Library' : 'Explore Discoveries'}
                 </h1>
               </div>
               <button
                 type="button"
                 onClick={() => openGenerator(exploreCategory === 'all' ? 'linguistics' : exploreCategory)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] transition-colors cursor-pointer whitespace-nowrap"
+                className="kv-btn-primary group inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg cursor-pointer whitespace-nowrap"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 transition-transform duration-200 group-hover:rotate-90" />
                 Generate discovery
               </button>
             </header>
 
+            {/* Interactive Category Cards Grid (on Explore view) */}
+            {view === 'explore' && (
+              <section aria-label="Knowledge disciplines" className="space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-serif text-xl font-medium text-[#14201C] dark:text-[#EEF3F0]">
+                    Disciplines
+                  </h2>
+                  {exploreCategory !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setExploreCategory('all')}
+                      className="text-xs font-medium text-[#174C3C] dark:text-[#E9B949] hover:underline cursor-pointer"
+                    >
+                      Show all disciplines
+                    </button>
+                  )}
+                </div>
+                <StaggerGrid gridKey="explore-categories" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {CATEGORIES.map((cat) => (
+                    <StaggerItem key={cat.id} className="h-full">
+                      <CategoryCard
+                        category={cat}
+                        count={allDiscoveries.filter((d) => d.categoryId === cat.id).length}
+                        active={exploreCategory === cat.id}
+                        onSelect={(id) => setExploreCategory((prev) => (prev === id ? 'all' : id))}
+                      />
+                    </StaggerItem>
+                  ))}
+                </StaggerGrid>
+              </section>
+            )}
+
             {/* Search & Filters */}
             <div className="space-y-4">
               <div className="flex flex-wrap gap-3 items-center">
-                <div className="relative flex-1 min-w-[240px]">
-                  <Search className="w-4 h-4 text-[#525B6B] dark:text-[#9BA3B0] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <div className="group relative flex-1 min-w-[240px]">
+                  <Search className="w-4 h-4 text-[#4E5D57] dark:text-[#9EB0A8] group-hover:scale-110 group-focus-within:scale-110 group-focus-within:text-[#174C3C] dark:group-focus-within:text-[#E9B949] transition-all duration-200 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search concepts, words, disciplines..."
-                    className="w-full pl-10 pr-9 py-2.5 text-sm rounded-lg border border-[#D0D5DD] dark:border-[#303846] bg-white dark:bg-[#161B22] text-[#111827] dark:text-[#F0F2F5] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
+                    className="w-full pl-10 pr-9 py-2.5 text-sm rounded-lg border border-[#C8D2C9] dark:border-[#2E4239] bg-white dark:bg-[#141F1B] text-[#14201C] dark:text-[#EEF3F0] hover:border-[#174C3C]/50 dark:hover:border-[#6CC39F]/50 focus:outline-none focus:border-[#174C3C] dark:focus:border-[#E9B949] transition-colors"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Clear search"
-                      className="p-1 rounded text-[#525B6B] dark:text-[#9BA3B0] hover:text-[#111827] dark:hover:text-[#F0F2F5] absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                      className="p-1 rounded text-[#4E5D57] dark:text-[#9EB0A8] hover:text-[#14201C] dark:hover:text-[#EEF3F0] absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer transition-transform active:scale-90"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1131,7 +1217,7 @@ export default function App() {
                   aria-label="Filter by difficulty"
                   value={exploreDifficulty}
                   onChange={(e) => setExploreDifficulty(e.target.value as DifficultyLevel | 'all')}
-                  className="px-3.5 py-2.5 text-sm rounded-lg border border-[#D0D5DD] dark:border-[#303846] bg-white dark:bg-[#161B22] text-[#111827] dark:text-[#F0F2F5]"
+                  className="px-3.5 py-2.5 text-sm rounded-lg border border-[#C8D2C9] dark:border-[#2E4239] bg-white dark:bg-[#141F1B] text-[#14201C] dark:text-[#EEF3F0] hover:border-[#174C3C]/60 dark:hover:border-[#6CC39F]/60 transition-colors cursor-pointer"
                 >
                   <option value="all">All levels</option>
                   <option value="foundational">Foundational</option>
@@ -1142,7 +1228,7 @@ export default function App() {
                   aria-label="Sort discoveries"
                   value={exploreSort}
                   onChange={(e) => setExploreSort(e.target.value as 'newest' | 'popular' | 'shortest')}
-                  className="px-3.5 py-2.5 text-sm rounded-lg border border-[#D0D5DD] dark:border-[#303846] bg-white dark:bg-[#161B22] text-[#111827] dark:text-[#F0F2F5]"
+                  className="px-3.5 py-2.5 text-sm rounded-lg border border-[#C8D2C9] dark:border-[#2E4239] bg-white dark:bg-[#141F1B] text-[#14201C] dark:text-[#EEF3F0] hover:border-[#174C3C]/60 dark:hover:border-[#6CC39F]/60 transition-colors cursor-pointer"
                 >
                   <option value="newest">Newest first</option>
                   <option value="popular">Most popular</option>
@@ -1151,14 +1237,14 @@ export default function App() {
               </div>
 
               {/* Quick Topic Shortcuts */}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#525B6B] dark:text-[#9BA3B0]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#4E5D57] dark:text-[#9EB0A8]">
                 <span>Try:</span>
                 {['Ghanaian', 'Pronunciation', 'Syntax', 'Memory', 'Economics', 'Film'].map((term) => (
                   <button
                     key={term}
                     type="button"
                     onClick={() => setSearchQuery(term)}
-                    className="text-[#1E3A8A] dark:text-[#93C5FD] hover:underline cursor-pointer"
+                    className="text-[#174C3C] dark:text-[#7FD1AE] hover:underline hover:text-[#1F634E] dark:hover:text-[#E9B949] transition-colors cursor-pointer"
                   >
                     {term}
                   </button>
@@ -1171,7 +1257,7 @@ export default function App() {
                       setExploreDifficulty('all');
                       setSearchQuery('');
                     }}
-                    className="ml-auto font-medium text-[#111827] dark:text-[#F0F2F5] hover:underline cursor-pointer"
+                    className="ml-auto font-medium text-[#14201C] dark:text-[#EEF3F0] hover:text-[#174C3C] dark:hover:text-[#E9B949] hover:underline cursor-pointer"
                   >
                     Reset filters
                   </button>
@@ -1182,10 +1268,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setExploreCategory('all')}
-                  className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 active:scale-95 cursor-pointer whitespace-nowrap ${
                     exploreCategory === 'all'
-                      ? 'bg-[#111827] dark:bg-[#F0F2F5] text-white dark:text-[#111827]'
-                      : 'bg-[#EEF1F5] dark:bg-[#1C222B] text-[#424B5A] dark:text-[#C5CCD6] hover:bg-[#E4E7EC] dark:hover:bg-[#262E3A]'
+                      ? 'bg-[#174C3C] dark:bg-[#E9B949] text-white dark:text-[#14201C] shadow-sm'
+                      : 'bg-[#DDE9DF]/65 dark:bg-[#192822] text-[#3F4E48] dark:text-[#C4D3CB] hover:bg-[#DDE9DF] dark:hover:bg-[#21352D]'
                   }`}
                 >
                   All ({allDiscoveries.length})
@@ -1197,10 +1283,10 @@ export default function App() {
                       key={cat.id}
                       type="button"
                       onClick={() => setExploreCategory(cat.id)}
-                      className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                      className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 active:scale-95 cursor-pointer whitespace-nowrap tabular-nums ${
                         exploreCategory === cat.id
-                          ? 'bg-[#111827] dark:bg-[#F0F2F5] text-white dark:text-[#111827]'
-                          : 'bg-[#EEF1F5] dark:bg-[#1C222B] text-[#424B5A] dark:text-[#C5CCD6] hover:bg-[#E4E7EC] dark:hover:bg-[#262E3A]'
+                          ? 'bg-[#174C3C] dark:bg-[#E9B949] text-white dark:text-[#14201C] shadow-sm'
+                          : 'bg-[#DDE9DF]/65 dark:bg-[#192822] text-[#3F4E48] dark:text-[#C4D3CB] hover:bg-[#DDE9DF] dark:hover:bg-[#21352D]'
                       }`}
                     >
                       {cat.shortName} ({count})
@@ -1211,11 +1297,11 @@ export default function App() {
             </div>
 
             {filteredExploreDiscoveries.length === 0 ? (
-              <div className="border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] rounded-xl p-10 text-center space-y-4">
-                <p className="font-serif text-xl text-[#111827] dark:text-[#F0F2F5]">
+              <div className="border border-[#DCE2DC] dark:border-[#24342D] bg-white dark:bg-[#141F1B] rounded-xl p-10 text-center space-y-4">
+                <p className="font-serif text-xl text-[#14201C] dark:text-[#EEF3F0]">
                   No matching discoveries found
                 </p>
-                <p className="text-sm text-[#525B6B] dark:text-[#9BA3B0]">
+                <p className="text-sm text-[#4E5D57] dark:text-[#9EB0A8]">
                   Clear your filters or generate a fresh discovery about “{searchQuery || 'your topic'}”.
                 </p>
                 <button
@@ -1226,27 +1312,33 @@ export default function App() {
                       searchQuery
                     )
                   }
-                  className="px-4 py-2 text-sm font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] cursor-pointer"
+                  className="kv-btn-primary px-4 py-2 text-sm font-medium rounded-lg cursor-pointer"
                 >
                   Research with AI
                 </button>
               </div>
             ) : (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <StaggerGrid
+                gridKey={`${view}-${exploreCategory}-${exploreDifficulty}-${exploreSort}-${searchQuery}`}
+                className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+              >
                 {filteredExploreDiscoveries.map((d) => (
-                  <DiscoveryCard
-                    key={d.id}
-                    discovery={d}
-                    isSaved={savedSet.has(d.id)}
-                    isCompleted={Boolean(progressMap[d.id]?.completed)}
-                    onOpen={openDiscovery}
-                    onToggleSave={handleToggleSave}
-                  />
+                  <StaggerItem key={d.id} className="h-full">
+                    <DiscoveryCard
+                      discovery={d}
+                      isSaved={savedSet.has(d.id)}
+                      isCompleted={Boolean(progressMap[d.id]?.completed)}
+                      onOpen={openDiscovery}
+                      onToggleSave={handleToggleSave}
+                    />
+                  </StaggerItem>
                 ))}
-              </div>
+              </StaggerGrid>
             )}
           </div>
+          </PageTransition>
         ) : view === 'learning' ? (
+          <PageTransition pageKey="view-learning">
           <MyLearningView
             key={learningInitialTab}
             initialTab={learningInitialTab}
@@ -1261,7 +1353,9 @@ export default function App() {
             onToggleFlashcardMastered={handleToggleFlashcardMastered}
             onExploreLibrary={() => navigate('explore')}
           />
+          </PageTransition>
         ) : view === 'dashboard' ? (
+          <PageTransition pageKey="view-dashboard">
           <DashboardView
             profile={profile}
             isAuthenticated={Boolean(firebaseUser)}
@@ -1285,7 +1379,9 @@ export default function App() {
             onOpenSettings={() => navigate('settings')}
             onSignIn={handleSignIn}
           />
+          </PageTransition>
         ) : view === 'account' ? (
+          <PageTransition pageKey="view-account">
           <AccountView
             profile={profile}
             isAuthenticated={Boolean(firebaseUser)}
@@ -1301,7 +1397,9 @@ export default function App() {
             onOpenLearning={() => navigate('learning')}
             onOpenDashboard={() => navigate('dashboard')}
           />
+          </PageTransition>
         ) : (
+          <PageTransition pageKey="view-settings">
           <SettingsView
             profile={profile}
             todayDiscovery={todayDiscovery}
@@ -1310,37 +1408,30 @@ export default function App() {
               triggerInAppReminder(todayDiscovery, isEveningReview)
             }
           />
+          </PageTransition>
         )}
+        </AnimatePresence>
       </main>
 
       {/* Quiet Editorial Footer */}
-      <footer className="border-t border-[#E4E7EC] dark:border-[#262D38] mt-16 py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[#525B6B] dark:text-[#9BA3B0]">
-          <p className="font-serif text-sm text-[#111827] dark:text-[#F0F2F5]">
+      <footer className="border-t border-[#DCE2DC] dark:border-[#24342D] mt-16 py-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[#4E5D57] dark:text-[#9EB0A8]">
+          <p className="font-serif text-sm text-[#14201C] dark:text-[#EEF3F0]">
             KNOWVERSE — A new discovery. Every single day.
           </p>
           <div className="flex items-center gap-5 flex-wrap">
             <button
               type="button"
               onClick={toggleQuickTheme}
-              className="inline-flex items-center gap-1.5 hover:text-[#111827] dark:hover:text-[#F0F2F5] transition-colors cursor-pointer"
+              className="group inline-flex items-center gap-1.5 hover:text-[#174C3C] dark:hover:text-[#E9B949] transition-colors cursor-pointer"
             >
-              {profile.theme === 'dark' ? (
-                <>
-                  <Sun className="w-3.5 h-3.5" />
-                  Light mode
-                </>
-              ) : (
-                <>
-                  <Moon className="w-3.5 h-3.5" />
-                  Dark mode
-                </>
-              )}
+              <ThemeToggleIcon isDark={profile.theme === 'dark'} />
+              {profile.theme === 'dark' ? 'Light mode' : 'Dark mode'}
             </button>
             <button
               type="button"
               onClick={() => navigate('saved')}
-              className="hover:text-[#111827] dark:hover:text-[#F0F2F5] transition-colors cursor-pointer"
+              className="hover:text-[#174C3C] dark:hover:text-[#7FD1AE] transition-colors cursor-pointer"
             >
               Saved ({bookmarks.length})
             </button>
@@ -1348,7 +1439,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigate('dashboard')}
-                className="hover:text-[#111827] dark:hover:text-[#F0F2F5] transition-colors cursor-pointer"
+                className="hover:text-[#174C3C] dark:hover:text-[#7FD1AE] transition-colors cursor-pointer"
               >
                 Dashboard
               </button>
@@ -1356,23 +1447,23 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigate('account')}
-              className="hover:text-[#111827] dark:hover:text-[#F0F2F5] transition-colors cursor-pointer"
+              className="hover:text-[#174C3C] dark:hover:text-[#7FD1AE] transition-colors cursor-pointer"
             >
               Account
             </button>
             <button
               type="button"
               onClick={() => navigate('settings')}
-              className="hover:text-[#111827] dark:hover:text-[#F0F2F5] transition-colors cursor-pointer"
+              className="hover:text-[#174C3C] dark:hover:text-[#7FD1AE] transition-colors cursor-pointer"
             >
               Settings
             </button>
             <a
               href="/api/readme/download"
               download="README.md"
-              className="inline-flex items-center gap-1 hover:text-[#111827] dark:hover:text-[#F0F2F5] transition-colors"
+              className="group inline-flex items-center gap-1 hover:text-[#174C3C] dark:hover:text-[#7FD1AE] transition-colors"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-y-0.5" />
               README.md
             </a>
           </div>
@@ -1382,7 +1473,7 @@ export default function App() {
       {/* Mobile Bottom Navigation (compact <= 56px to respect 15% mobile sticky cap) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-14 border-t border-[#E4E7EC] dark:border-[#262D38] bg-[#F8F9FB]/95 dark:bg-[#0D1117]/95 backdrop-blur-sm grid grid-cols-6"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-14 border-t border-[#DCE2DC] dark:border-[#24342D] bg-[#F8F7F2]/95 dark:bg-[#0E1512]/95 backdrop-blur-md grid grid-cols-6"
       >
         {(
           [
@@ -1400,10 +1491,10 @@ export default function App() {
               key={id}
               type="button"
               onClick={() => navigate(id)}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium cursor-pointer ${
+              className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium cursor-pointer transition-colors active:scale-95 ${
                 active
-                  ? 'text-[#1E3A8A] dark:text-[#93C5FD]'
-                  : 'text-[#525B6B] dark:text-[#9BA3B0]'
+                  ? 'text-[#174C3C] dark:text-[#E9B949]'
+                  : 'text-[#4E5D57] dark:text-[#9EB0A8]'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -1414,6 +1505,7 @@ export default function App() {
       </nav>
 
       {/* Categories Hamburger Drawer */}
+      <AnimatePresence>
       {categoriesMenuOpen && (
         <div
           className="fixed inset-0 z-50 flex"
@@ -1421,25 +1513,33 @@ export default function App() {
           aria-modal="true"
           aria-label="Knowledge categories"
         >
-          <button
+          <motion.button
             type="button"
             aria-label="Close categories menu"
             onClick={() => setCategoriesMenuOpen(false)}
-            className="fixed inset-0 bg-[#111827]/40 backdrop-blur-[1px] cursor-pointer"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="fixed inset-0 bg-[#0E1512]/45 backdrop-blur-[2px] cursor-pointer"
           />
-          <aside
+          <motion.aside
             id="categories-drawer"
-            className="relative z-10 w-full max-w-xs bg-[#F8F9FB] dark:bg-[#0D1117] border-r border-[#E4E7EC] dark:border-[#262D38] h-full flex flex-col shadow-2xl"
+            initial={{ x: '-100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '-100%' }}
+            transition={{ duration: 0.3, ease: KV_EASE }}
+            className="relative z-10 w-full max-w-xs bg-[#F8F7F2] dark:bg-[#0E1512] border-r border-[#DCE2DC] dark:border-[#24342D] h-full flex flex-col shadow-2xl"
           >
-            <div className="px-5 h-16 border-b border-[#E4E7EC] dark:border-[#262D38] flex items-center justify-between gap-3 shrink-0">
-              <p className="font-serif text-lg font-medium text-[#111827] dark:text-[#F0F2F5]">
+            <div className="px-5 h-16 border-b border-[#DCE2DC] dark:border-[#24342D] flex items-center justify-between gap-3 shrink-0">
+              <p className="font-serif text-lg font-medium text-[#14201C] dark:text-[#EEF3F0]">
                 Categories
               </p>
               <button
                 type="button"
                 onClick={() => setCategoriesMenuOpen(false)}
                 aria-label="Close menu"
-                className="p-1.5 rounded-lg text-[#525B6B] dark:text-[#9BA3B0] hover:bg-[#EEF1F5] dark:hover:bg-[#1C222B] hover:text-[#111827] dark:hover:text-[#F0F2F5] cursor-pointer"
+                className="p-1.5 rounded-lg text-[#4E5D57] dark:text-[#9EB0A8] hover:bg-[#DDE9DF]/65 dark:hover:bg-[#1D2E27] hover:text-[#174C3C] dark:hover:text-[#EEF3F0] transition-all cursor-pointer active:scale-90"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1453,14 +1553,14 @@ export default function App() {
                   navigate('explore');
                   setCategoriesMenuOpen(false);
                 }}
-                className={`w-full text-left px-3.5 py-2.5 rounded-lg text-sm flex items-center justify-between transition-colors cursor-pointer ${
+                className={`group w-full text-left px-3.5 py-2.5 rounded-lg text-sm flex items-center justify-between transition-all duration-200 hover:translate-x-0.5 cursor-pointer ${
                   !activeDiscovery && view === 'explore' && exploreCategory === 'all'
-                    ? 'bg-[#EFF6FF] dark:bg-[#162338] text-[#1E3A8A] dark:text-[#BFDBFE] font-medium'
-                    : 'text-[#111827] dark:text-[#F0F2F5] hover:bg-[#EEF1F5] dark:hover:bg-[#1C222B]'
+                    ? 'bg-[#DDE9DF] dark:bg-[#1D2E27] text-[#174C3C] dark:text-[#E9B949] font-medium'
+                    : 'text-[#14201C] dark:text-[#EEF3F0] hover:bg-[#DDE9DF]/55 dark:hover:bg-[#182620]'
                 }`}
               >
                 <span>All discoveries</span>
-                <span className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] tabular-nums">
+                <span className="text-xs font-mono text-[#4E5D57] dark:text-[#9EB0A8] tabular-nums">
                   {allDiscoveries.length}
                 </span>
               </button>
@@ -1471,20 +1571,20 @@ export default function App() {
                   navigate('linguists-corner');
                   setCategoriesMenuOpen(false);
                 }}
-                className={`w-full text-left px-3.5 py-2.5 rounded-lg text-sm flex items-center justify-between transition-colors cursor-pointer ${
+                className={`group w-full text-left px-3.5 py-2.5 rounded-lg text-sm flex items-center justify-between transition-all duration-200 hover:translate-x-0.5 cursor-pointer ${
                   !activeDiscovery && view === 'linguists-corner'
-                    ? 'bg-[#EFF6FF] dark:bg-[#162338] text-[#1E3A8A] dark:text-[#BFDBFE] font-medium'
-                    : 'text-[#111827] dark:text-[#F0F2F5] hover:bg-[#EEF1F5] dark:hover:bg-[#1C222B]'
+                    ? 'bg-[#DDE9DF] dark:bg-[#1D2E27] text-[#174C3C] dark:text-[#E9B949] font-medium'
+                    : 'text-[#14201C] dark:text-[#EEF3F0] hover:bg-[#DDE9DF]/55 dark:hover:bg-[#182620]'
                 }`}
               >
                 <span>The Linguist’s Corner</span>
-                <span className="text-xs font-mono text-[#8C5E14] dark:text-[#FBBF24]">
+                <span className="text-xs font-mono text-[#8A6110] dark:text-[#E9B949]">
                   Featured
                 </span>
               </button>
 
-              <div className="pt-3 mt-3 border-t border-[#E4E7EC] dark:border-[#262D38] space-y-1">
-                <p className="px-3.5 pb-1 text-[11px] font-mono uppercase tracking-wider text-[#525B6B] dark:text-[#9BA3B0]">
+              <div className="pt-3 mt-3 border-t border-[#DCE2DC] dark:border-[#24342D] space-y-1">
+                <p className="px-3.5 pb-1 text-[11px] font-mono uppercase tracking-wider text-[#4E5D57] dark:text-[#9EB0A8]">
                   Disciplines A–G
                 </p>
                 {CATEGORIES.map((cat) => {
@@ -1500,20 +1600,21 @@ export default function App() {
                         navigate('explore');
                         setCategoriesMenuOpen(false);
                       }}
-                      className={`w-full text-left px-3.5 py-2.5 rounded-lg text-sm transition-colors cursor-pointer flex items-start justify-between gap-3 ${
+                      className={`group w-full text-left px-3.5 py-2.5 rounded-lg text-sm transition-all duration-200 hover:translate-x-0.5 cursor-pointer flex items-start justify-between gap-3 ${
                         active
-                          ? 'bg-[#EFF6FF] dark:bg-[#162338] text-[#1E3A8A] dark:text-[#BFDBFE] font-medium'
-                          : 'text-[#262E3B] dark:text-[#DCE1E8] hover:bg-[#EEF1F5] dark:hover:bg-[#1C222B]'
+                          ? 'bg-[#DDE9DF] dark:bg-[#1D2E27] text-[#174C3C] dark:text-[#E9B949] font-medium'
+                          : 'text-[#24332E] dark:text-[#D5E2DB] hover:bg-[#DDE9DF]/55 dark:hover:bg-[#182620] hover:text-[#174C3C] dark:hover:text-[#7FD1AE]'
                       }`}
                     >
                       <span className="leading-snug">
-                        <span className="font-mono text-xs text-[#525B6B] dark:text-[#9BA3B0] mr-2">
+                        <span className="font-mono text-xs text-[#4E5D57] dark:text-[#9EB0A8] mr-2">
                           {cat.letter}
                         </span>
                         {cat.name}
                       </span>
-                      <span className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] tabular-nums shrink-0 mt-0.5">
+                      <span className="inline-flex items-center gap-1 text-xs font-mono text-[#4E5D57] dark:text-[#9EB0A8] tabular-nums shrink-0 mt-0.5">
                         {count}
+                        <ArrowRight className="w-3 h-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 text-[#174C3C] dark:text-[#E9B949]" />
                       </span>
                     </button>
                   );
@@ -1521,22 +1622,23 @@ export default function App() {
               </div>
             </div>
 
-            <div className="p-4 border-t border-[#E4E7EC] dark:border-[#262D38] shrink-0">
+            <div className="p-4 border-t border-[#DCE2DC] dark:border-[#24342D] shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   setCategoriesMenuOpen(false);
                   openGenerator('linguistics');
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] transition-colors cursor-pointer"
+                className="kv-btn-primary group w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium rounded-lg cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5 transition-transform duration-200 group-hover:rotate-90" />
                 Generate new concept
               </button>
             </div>
-          </aside>
+          </motion.aside>
         </div>
       )}
+      </AnimatePresence>
 
       {/* AI Generation Modal */}
       <GenerateDiscoveryModal
@@ -1552,21 +1654,27 @@ export default function App() {
       />
 
       {/* In-App Discovery Reminder Banner */}
+      <AnimatePresence>
       {inAppReminder && (
-        <div
+        <motion.div
+          key={`rem-${reminderKey}`}
           role="alert"
-          className="fixed bottom-20 md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-sm z-50 rounded-xl border border-[#DCE3EE] dark:border-[#2C3B52] bg-white dark:bg-[#161B22] shadow-xl p-4 space-y-3"
+          initial={{ opacity: 0, y: 16, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 12, scale: 0.98 }}
+          transition={{ duration: 0.28, ease: KV_EASE }}
+          className="fixed bottom-20 md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-sm z-50 rounded-xl border border-[#DCE2DC] dark:border-[#2A3F35] bg-white dark:bg-[#141F1B] shadow-xl p-4 space-y-3"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] dark:bg-[#162338] text-[#1E3A8A] dark:text-[#93C5FD] flex items-center justify-center shrink-0 mt-0.5">
-                <Bell className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-lg bg-[#DDE9DF] dark:bg-[#1D2E27] text-[#174C3C] dark:text-[#E9B949] flex items-center justify-center shrink-0 mt-0.5">
+                <Bell className="w-4 h-4 kv-bell-ring" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#111827] dark:text-[#F0F2F5] leading-snug">
+                <p className="text-sm font-semibold text-[#14201C] dark:text-[#EEF3F0] leading-snug">
                   {inAppReminder.title}
                 </p>
-                <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mt-1 leading-relaxed">
+                <p className="text-xs text-[#4E5D57] dark:text-[#9EB0A8] mt-1 leading-relaxed">
                   {inAppReminder.body}
                 </p>
               </div>
@@ -1575,7 +1683,7 @@ export default function App() {
               type="button"
               onClick={() => setInAppReminder(null)}
               aria-label="Dismiss reminder"
-              className="p-1 text-[#525B6B] dark:text-[#9BA3B0] hover:text-[#111827] dark:hover:text-[#F0F2F5] cursor-pointer shrink-0"
+              className="p-1 text-[#4E5D57] dark:text-[#9EB0A8] hover:text-[#14201C] dark:hover:text-[#EEF3F0] cursor-pointer shrink-0 transition-transform active:scale-90"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1584,7 +1692,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setInAppReminder(null)}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg text-[#525B6B] dark:text-[#9BA3B0] hover:bg-[#F2F4F7] dark:hover:bg-[#1F2630] cursor-pointer"
+              className="kv-btn-ghost px-3 py-1.5 text-xs font-medium rounded-lg text-[#4E5D57] dark:text-[#9EB0A8] hover:bg-[#DDE9DF]/55 dark:hover:bg-[#1D2E27] cursor-pointer"
             >
               Later
             </button>
@@ -1594,19 +1702,25 @@ export default function App() {
                 openDiscovery(inAppReminder.discovery);
                 setInAppReminder(null);
               }}
-              className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] cursor-pointer"
+              className="kv-btn-primary px-3.5 py-1.5 text-xs font-medium rounded-lg cursor-pointer"
             >
               Read now
             </button>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Quiet Toast Feedback with Optional Undo */}
+      <AnimatePresence>
       {toast && (
-        <div
+        <motion.div
           role="status"
-          className={`fixed ${inAppReminder ? 'bottom-52 md:bottom-36' : 'bottom-20 md:bottom-6'} right-6 z-50 px-4 py-2.5 rounded-lg bg-[#111827] dark:bg-[#F0F2F5] text-white dark:text-[#111827] text-xs font-medium shadow-lg flex items-center gap-3`}
+          initial={{ opacity: 0, y: 12, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 8, scale: 0.98 }}
+          transition={{ duration: 0.22, ease: KV_EASE }}
+          className={`fixed ${inAppReminder ? 'bottom-52 md:bottom-36' : 'bottom-20 md:bottom-6'} right-6 z-50 px-4 py-2.5 rounded-lg bg-[#174C3C] dark:bg-[#E9B949] text-white dark:text-[#14201C] text-xs font-medium shadow-lg flex items-center gap-3`}
         >
           <span>{toast.message}</span>
           {toast.undoAction && (
@@ -1616,13 +1730,15 @@ export default function App() {
                 toast.undoAction?.();
                 setToast(null);
               }}
-              className="underline font-semibold cursor-pointer whitespace-nowrap"
+              className="underline font-semibold cursor-pointer whitespace-nowrap hover:opacity-80 transition-opacity"
             >
               Undo
             </button>
           )}
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }

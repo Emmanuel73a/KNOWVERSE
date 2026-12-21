@@ -6,14 +6,38 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-canvas: #F8F9FB;
+  --color-canvas: #F8F7F2;
   --color-surface: #FFFFFF;
-  --color-ink: #111827;
-  --color-ink-muted: #525B6B;
-  --color-hairline: #E4E7EC;
-  --color-lapis: #1E3A8A;
-  --color-lapis-hover: #172E6E;
-  --color-ochre: #8C5E14;
+  --color-ink: #14201C;
+  --color-ink-muted: #4E5D57;
+  --color-hairline: #DCE2DC;
+  --color-forest: #174C3C;
+  --color-forest-hover: #1F634E;
+  --color-sage: #DDE9DF;
+  --color-gold: #E9B949;
+  --color-gold-ink: #8A6110;
+}
+
+:root {
+  --kv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --kv-ease-press: cubic-bezier(0.4, 0, 0.2, 1);
+  --kv-duration: 280ms;
+  --kv-forest: #174C3C;
+  --kv-forest-hover: #1F634E;
+  --kv-ivory: #F8F7F2;
+  --kv-sage: #DDE9DF;
+  --kv-gold: #E9B949;
+  --kv-card-shadow-hover: 0 18px 34px -18px rgba(23, 76, 60, 0.26), 0 6px 14px -8px rgba(20, 32, 28, 0.08);
+  --kv-glow-shadow: 0 0 0 1px rgba(23, 76, 60, 0.24), 0 16px 32px -16px rgba(23, 76, 60, 0.28);
+  --kv-btn-shadow: 0 8px 20px -10px rgba(23, 76, 60, 0.55);
+  --kv-btn-shadow-hover: 0 12px 26px -10px rgba(23, 76, 60, 0.68);
+}
+
+.dark {
+  --kv-card-shadow-hover: 0 20px 38px -18px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(127, 209, 174, 0.28);
+  --kv-glow-shadow: 0 0 0 1px rgba(127, 209, 174, 0.32), 0 18px 34px -16px rgba(12, 54, 41, 0.72);
+  --kv-btn-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.55);
+  --kv-btn-shadow-hover: 0 12px 26px -10px rgba(23, 76, 60, 0.75);
 }
 
 @layer base {
@@ -27,8 +51,8 @@
   }
 
   html.dark {
-    background-color: #0D1117;
-    color: #F0F2F5;
+    background-color: #0E1512;
+    color: #EEF3F0;
   }
 
   body {
@@ -41,9 +65,19 @@
     font-family: var(--font-serif);
     text-wrap: balance;
   }
+
+  /* Accessible visible focus indicator for keyboard users */
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #174C3C;
+    outline-offset: 2px;
+  }
+
+  .dark :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline-color: #E9B949;
+  }
 }
 
-/* Smooth reduced-motion compliant transitions */
+/* Smooth reduced-motion compliance */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -51,6 +85,426 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  .kv-discovery-card:hover,
+  .kv-category-card:hover,
+  .kv-btn-primary:hover,
+  .kv-btn-secondary:hover {
+    transform: none !important;
+  }
+}
+
+/* =========================================================
+   Keyframes (subtle, intentional, never distracting)
+   ========================================================= */
+@keyframes kvBookmarkPop {
+  0% { transform: scale(1); }
+  38% { transform: scale(1.28) rotate(-6deg); }
+  70% { transform: scale(0.94) rotate(3deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes kvBellRing {
+  0% { transform: rotate(0deg); }
+  18% { transform: rotate(14deg); }
+  36% { transform: rotate(-12deg); }
+  54% { transform: rotate(8deg); }
+  72% { transform: rotate(-5deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes kvStreakPulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+@keyframes kvDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.kv-bookmark-pop {
+  animation: kvBookmarkPop 380ms var(--kv-ease) 1;
+}
+
+.kv-bell-ring {
+  transform-origin: top center;
+  animation: kvBellRing 680ms var(--kv-ease) 1;
+}
+
+.kv-streak-icon {
+  transition: transform 240ms var(--kv-ease), color 240ms var(--kv-ease);
+}
+
+.group:hover .kv-streak-icon,
+.kv-streak-icon:hover {
+  animation: kvStreakPulse 520ms var(--kv-ease) 1;
+}
+
+.kv-dropdown-in {
+  animation: kvDropdownIn 220ms var(--kv-ease) both;
+}
+
+/* =========================================================
+   1. Discovery Cards (lift -6px, scale 1.02, forest border,
+      soft shadow, brighten bg, arrow glide, media zoom)
+   ========================================================= */
+.kv-discovery-card {
+  position: relative;
+  overflow: hidden;
+  border-color: #DCE2DC;
+  background-color: #FFFFFF;
+  transform: translate3d(0, 0, 0) scale(1);
+  transform-origin: center center;
+  transition:
+    transform 300ms var(--kv-ease),
+    box-shadow 300ms var(--kv-ease),
+    border-color 280ms var(--kv-ease),
+    background-color 280ms var(--kv-ease);
+  will-change: transform;
+}
+
+.dark .kv-discovery-card {
+  border-color: #24342D;
+  background-color: #141F1B;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kv-discovery-card:hover {
+    transform: translate3d(0, -6px, 0) scale(1.02);
+    border-color: #174C3C;
+    background-color: #FEFEFC;
+    box-shadow: var(--kv-card-shadow-hover);
+    z-index: 2;
+  }
+
+  .dark .kv-discovery-card:hover {
+    border-color: #6CC39F;
+    background-color: #182621;
+  }
+}
+
+.kv-discovery-card:focus-within {
+  border-color: #174C3C;
+  box-shadow: var(--kv-card-shadow-hover);
+}
+
+.dark .kv-discovery-card:focus-within {
+  border-color: #6CC39F;
+}
+
+.kv-discovery-card:active {
+  transform: translate3d(0, -2px, 0) scale(0.995);
+  transition-duration: 130ms;
+}
+
+/* Smooth hover reveal drawer inside discovery cards (compositor-only) */
+.kv-discovery-reveal {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  pointer-events: none;
+  transition:
+    opacity 260ms var(--kv-ease),
+    transform 300ms var(--kv-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kv-discovery-card:hover .kv-discovery-reveal {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+  }
+}
+
+.kv-discovery-card:focus-within .kv-discovery-reveal {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+}
+
+/* Smooth hero / card image zoom inside overflow-hidden containers */
+.kv-zoom-media {
+  transition: transform 420ms var(--kv-ease);
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .kv-zoom-media,
+  .kv-discovery-card:hover .kv-zoom-media {
+    transform: scale(1.05);
+  }
+}
+
+/* Arrow horizontal glide */
+.kv-arrow-right {
+  transition: transform 240ms var(--kv-ease), opacity 240ms var(--kv-ease);
+}
+
+.kv-arrow-left {
+  transition: transform 240ms var(--kv-ease), opacity 240ms var(--kv-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .kv-arrow-right,
+  button:hover > .kv-arrow-right,
+  a:hover > .kv-arrow-right {
+    transform: translateX(4px);
+  }
+
+  .group:hover .kv-arrow-left,
+  button:hover > .kv-arrow-left,
+  a:hover > .kv-arrow-left {
+    transform: translateX(-4px);
+  }
+}
+
+/* =========================================================
+   2. Category Cards (lift, icon enlarge, soft sage tint,
+      description reveal, explore arrow glide, border glow)
+   ========================================================= */
+.kv-category-card {
+  position: relative;
+  overflow: hidden;
+  border-color: #DCE2DC;
+  background-color: #FFFFFF;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 300ms var(--kv-ease),
+    box-shadow 300ms var(--kv-ease),
+    border-color 280ms var(--kv-ease),
+    background-color 280ms var(--kv-ease);
+  will-change: transform;
+}
+
+.dark .kv-category-card {
+  border-color: #24342D;
+  background-color: #141F1B;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kv-category-card:hover {
+    transform: translate3d(0, -5px, 0);
+    background-color: #F0F6F1;
+    border-color: #174C3C;
+    box-shadow: var(--kv-glow-shadow);
+  }
+
+  .dark .kv-category-card:hover {
+    background-color: #1A2B24;
+    border-color: #6CC39F;
+  }
+}
+
+.kv-category-card:active {
+  transform: translate3d(0, -1px, 0) scale(0.99);
+  transition-duration: 130ms;
+}
+
+.kv-category-icon {
+  transition:
+    transform 300ms var(--kv-ease),
+    background-color 280ms var(--kv-ease),
+    color 280ms var(--kv-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kv-category-card:hover .kv-category-icon {
+    transform: scale(1.1) rotate(-3deg);
+    background-color: #174C3C;
+    color: #FFFFFF;
+  }
+
+  .dark .kv-category-card:hover .kv-category-icon {
+    background-color: #6CC39F;
+    color: #0E1512;
+  }
+}
+
+.kv-category-desc {
+  opacity: 0.72;
+  transform: translate3d(0, 4px, 0);
+  transition:
+    opacity 280ms var(--kv-ease),
+    transform 280ms var(--kv-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kv-category-card:hover .kv-category-desc,
+  .kv-category-card:focus-visible .kv-category-desc {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.kv-category-explore {
+  opacity: 0;
+  transform: translate3d(-8px, 0, 0);
+  transition:
+    opacity 260ms var(--kv-ease),
+    transform 280ms var(--kv-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kv-category-card:hover .kv-category-explore,
+  .kv-category-card:focus-visible .kv-category-explore {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (hover: none) {
+  .kv-category-desc {
+    opacity: 1;
+    transform: none;
+  }
+  .kv-category-explore {
+    opacity: 0.85;
+    transform: none;
+  }
+}
+
+/* =========================================================
+   3. Interactive Buttons (forest green primary, smooth
+      background, subtle hover scale, crisp press feedback)
+   ========================================================= */
+.kv-btn-primary {
+  background-color: #174C3C;
+  color: #FFFFFF;
+  box-shadow: var(--kv-btn-shadow);
+  transition:
+    background-color 220ms var(--kv-ease),
+    transform 220ms var(--kv-ease),
+    box-shadow 240ms var(--kv-ease),
+    opacity 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kv-btn-primary:hover:not(:disabled) {
+    background-color: #1F634E;
+    transform: translateY(-1px) scale(1.02);
+    box-shadow: var(--kv-btn-shadow-hover);
+  }
+}
+
+.kv-btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 100ms;
+}
+
+.kv-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.kv-btn-secondary {
+  border: 1px solid #C8D2C9;
+  background-color: #FFFFFF;
+  color: #14201C;
+  transition:
+    background-color 220ms var(--kv-ease),
+    border-color 220ms var(--kv-ease),
+    color 220ms var(--kv-ease),
+    transform 220ms var(--kv-ease),
+    box-shadow 220ms var(--kv-ease);
+}
+
+.dark .kv-btn-secondary {
+  border-color: #2E4239;
+  background-color: #141F1B;
+  color: #EEF3F0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kv-btn-secondary:hover:not(:disabled) {
+    background-color: #EFF5F0;
+    border-color: #174C3C;
+    color: #174C3C;
+    transform: translateY(-1px) scale(1.015);
+    box-shadow: 0 6px 16px -10px rgba(23, 76, 60, 0.25);
+  }
+
+  .dark .kv-btn-secondary:hover:not(:disabled) {
+    background-color: #1D2E27;
+    border-color: #6CC39F;
+    color: #A4E2C7;
+  }
+}
+
+.kv-btn-secondary:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+}
+
+.kv-btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.kv-btn-ghost {
+  transition:
+    background-color 200ms var(--kv-ease),
+    color 200ms var(--kv-ease),
+    transform 180ms var(--kv-ease);
+}
+
+.kv-btn-ghost:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+
+/* =========================================================
+   4. Navigation Links (left-to-right underline sweep, forest
+      green text, subtle active sage highlight)
+   ========================================================= */
+.kv-nav-link {
+  position: relative;
+  transition:
+    color 220ms var(--kv-ease),
+    background-color 220ms var(--kv-ease);
+}
+
+.kv-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.15rem;
+  height: 1.5px;
+  border-radius: 9999px;
+  background-color: #174C3C;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 260ms var(--kv-ease);
+}
+
+.dark .kv-nav-link::after {
+  background-color: #E9B949;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kv-nav-link:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+.kv-nav-link[data-active='true']::after {
+  transform: scaleX(1);
+}
+
+.kv-nav-link:hover .kv-nav-icon {
+  transform: translateY(-1px) scale(1.08);
+}
+
+.kv-nav-icon {
+  transition: transform 220ms var(--kv-ease), color 220ms var(--kv-ease);
 }
 
 /* Editorial drop cap for daily discovery essay */
@@ -62,11 +516,11 @@
   line-height: 0.85;
   padding-right: 0.55rem;
   padding-top: 0.25rem;
-  color: #1E3A8A;
+  color: #174C3C;
 }
 
 .dark .editorial-dropcap::first-letter {
-  color: #93C5FD;
+  color: #7FD1AE;
 }
 
 /* Perspective for interactive flashcards */
@@ -76,7 +530,7 @@
 
 .flashcard-inner {
   transform-style: preserve-3d;
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.52s var(--kv-ease);
 }
 
 .flashcard-flipped {

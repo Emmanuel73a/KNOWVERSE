@@ -49,6 +49,7 @@ export function SettingsView({
   const [savedNotice, setSavedNotice] = useState(false);
   const [reminderStatus, setReminderStatus] = useState<string | null>(null);
   const [reminderError, setReminderError] = useState<string | null>(null);
+  const [bellRingKey, setBellRingKey] = useState(0);
 
   const flashSaved = () => {
     setSavedNotice(true);
@@ -76,6 +77,7 @@ export function SettingsView({
         setPermission(perm);
         await onUpdatePreferences({ notificationEnabled: true });
         flashSaved();
+        setBellRingKey((k) => k + 1);
         if (perm === 'granted') {
           setReminderStatus(
             'Reminders are active — you will receive both browser and in-app alerts.'
@@ -109,6 +111,7 @@ export function SettingsView({
 
   const handlePreviewNotification = async () => {
     setReminderError(null);
+    setBellRingKey((k) => k + 1);
     let currentPerm = permission;
     if (currentPerm !== 'granted' && currentPerm !== 'denied' && currentPerm !== 'unsupported') {
       currentPerm = await requestNotificationPermission();
@@ -128,20 +131,20 @@ export function SettingsView({
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 space-y-8">
-      <header className="border-b border-[#E4E7EC] dark:border-[#262D38] pb-6 flex flex-wrap items-end justify-between gap-4">
+      <header className="border-b border-[#DCE2DC] dark:border-[#24342D] pb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] mb-1.5">
+          <p className="text-xs font-mono text-[#174C3C] dark:text-[#7FD1AE] mb-1.5">
             App Preferences
           </p>
-          <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#111827] dark:text-[#F0F2F5]">
+          <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#14201C] dark:text-[#EEF3F0]">
             Settings
           </h1>
-          <p className="text-sm text-[#525B6B] dark:text-[#9BA3B0] mt-1.5">
+          <p className="text-sm text-[#4E5D57] dark:text-[#9EB0A8] mt-1.5">
             Personalize appearance, daily reminders, preferred subjects, and reading goals.
           </p>
         </div>
         {savedNotice && (
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F766E] dark:text-[#5EEAD4]">
+          <span className="kv-dropdown-in inline-flex items-center gap-1.5 text-xs font-medium text-[#174C3C] dark:text-[#7FD1AE]">
             <Check className="w-4 h-4" />
             Changes saved
           </span>
@@ -149,8 +152,8 @@ export function SettingsView({
       </header>
 
       {/* Appearance */}
-      <section className="border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] rounded-xl p-6 space-y-4">
-        <h2 className="font-serif text-xl font-medium text-[#111827] dark:text-[#F0F2F5]">
+      <section className="border border-[#DCE2DC] dark:border-[#24342D] bg-white dark:bg-[#141F1B] rounded-xl p-6 space-y-4 transition-shadow duration-300 hover:shadow-[var(--kv-card-shadow-hover)]">
+        <h2 className="font-serif text-xl font-medium text-[#14201C] dark:text-[#EEF3F0]">
           Appearance
         </h2>
         <div className="grid grid-cols-3 gap-3">
@@ -170,13 +173,13 @@ export function SettingsView({
                   await onUpdatePreferences({ theme: id });
                   flashSaved();
                 }}
-                className={`flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-lg border transition-colors cursor-pointer ${
+                className={`group flex items-center justify-center gap-2 py-3 text-sm font-medium rounded-lg border transition-all duration-200 active:scale-95 cursor-pointer ${
                   active
-                    ? 'border-[#1E3A8A] dark:border-[#60A5FA] bg-[#EFF6FF] dark:bg-[#162338] text-[#1E3A8A] dark:text-[#BFDBFE]'
-                    : 'border-[#E4E7EC] dark:border-[#262D38] text-[#424B5A] dark:text-[#C5CCD6] hover:bg-[#F8F9FB] dark:hover:bg-[#1C222B]'
+                    ? 'border-[#174C3C] dark:border-[#E9B949] bg-[#DDE9DF]/80 dark:bg-[#1D2E27] text-[#174C3C] dark:text-[#E9B949]'
+                    : 'border-[#DCE2DC] dark:border-[#24342D] text-[#3F4E48] dark:text-[#C4D3CB] hover:bg-[#F0F6F1] dark:hover:bg-[#192822] hover:border-[#174C3C]/50 dark:hover:border-[#6CC39F]/50'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" />
                 {label}
               </button>
             );
@@ -185,13 +188,13 @@ export function SettingsView({
       </section>
 
       {/* Daily Notifications & Reminders */}
-      <section className="border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] rounded-xl p-6 space-y-6">
+      <section className="border border-[#DCE2DC] dark:border-[#24342D] bg-white dark:bg-[#141F1B] rounded-xl p-6 space-y-6 transition-shadow duration-300 hover:shadow-[var(--kv-card-shadow-hover)]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="font-serif text-xl font-medium text-[#111827] dark:text-[#F0F2F5]">
+            <h2 className="font-serif text-xl font-medium text-[#14201C] dark:text-[#EEF3F0]">
               Daily Discovery Reminders
             </h2>
-            <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mt-1 max-w-md">
+            <p className="text-xs text-[#4E5D57] dark:text-[#9EB0A8] mt-1 max-w-md">
               Receive a gentle local reminder (default 7:00 AM) that links straight to the day’s concept.
             </p>
           </div>
@@ -199,10 +202,10 @@ export function SettingsView({
             type="button"
             onClick={handleEnableNotifications}
             disabled={enabling}
-            className={`px-4 py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 ${
+            className={`px-4 py-2 text-xs font-medium rounded-lg transition-all duration-200 active:scale-95 cursor-pointer whitespace-nowrap disabled:opacity-60 ${
               profile.notificationEnabled
-                ? 'bg-[#0F766E] text-white hover:bg-[#0D625B]'
-                : 'bg-[#1E3A8A] text-white hover:bg-[#172E6E]'
+                ? 'bg-[#1F634E] text-white hover:bg-[#174C3C] shadow-sm'
+                : 'kv-btn-primary'
             }`}
           >
             {enabling ? 'Enabling...' : profile.notificationEnabled ? 'Reminders on' : 'Enable reminders'}
@@ -210,19 +213,19 @@ export function SettingsView({
         </div>
 
         {reminderError && (
-          <p className="text-xs text-[#991B1B] dark:text-[#FECACA] bg-[#FEF2F2] dark:bg-[#2C1616] border border-[#FECACA] dark:border-[#5C2323] p-3 rounded-lg">
+          <p className="kv-dropdown-in text-xs text-[#991B1B] dark:text-[#FECACA] bg-[#FEF2F2] dark:bg-[#2C1616] border border-[#FECACA] dark:border-[#5C2323] p-3 rounded-lg">
             {reminderError}
           </p>
         )}
 
         {reminderStatus && (
-          <p className="text-xs text-[#1E3A8A] dark:text-[#BFDBFE] bg-[#EFF6FF] dark:bg-[#162338] border border-[#DBEAFE] dark:border-[#243B61] p-3 rounded-lg">
+          <p className="kv-dropdown-in text-xs text-[#174C3C] dark:text-[#C5E8D8] bg-[#EEF5EF] dark:bg-[#192B24] border border-[#174C3C]/20 dark:border-[#6CC39F]/30 p-3 rounded-lg">
             {reminderStatus}
           </p>
         )}
 
         {profile.notificationEnabled && permission !== 'granted' && !reminderStatus && (
-          <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] bg-[#F8F9FB] dark:bg-[#0D1117] border border-[#E4E7EC] dark:border-[#262D38] p-3 rounded-lg">
+          <p className="text-xs text-[#4E5D57] dark:text-[#9EB0A8] bg-[#F8F7F2] dark:bg-[#0E1512] border border-[#DCE2DC] dark:border-[#24342D] p-3 rounded-lg">
             Active in-app reminder mode.{' '}
             {embedded
               ? 'Browser pop-up alerts are restricted inside embedded previews — open the app in a separate browser tab for system alerts.'
@@ -233,8 +236,8 @@ export function SettingsView({
         )}
 
         {!profile.notificationEnabled && permission === 'denied' && !reminderStatus && (
-          <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] bg-[#F8F9FB] dark:bg-[#0D1117] border border-[#E4E7EC] dark:border-[#262D38] p-3 rounded-lg">
-            System browser notifications are blocked in this window, but tapping <span className="font-medium text-[#111827] dark:text-[#F0F2F5]">Enable reminders</span> will still turn on in-app reminders right inside KNOWVERSE.
+          <p className="text-xs text-[#4E5D57] dark:text-[#9EB0A8] bg-[#F8F7F2] dark:bg-[#0E1512] border border-[#DCE2DC] dark:border-[#24342D] p-3 rounded-lg">
+            System browser notifications are blocked in this window, but tapping <span className="font-medium text-[#14201C] dark:text-[#EEF3F0]">Enable reminders</span> will still turn on in-app reminders right inside KNOWVERSE.
           </p>
         )}
 
@@ -242,7 +245,7 @@ export function SettingsView({
           <div>
             <label
               htmlFor="notif-time"
-              className="block text-xs font-medium text-[#525B6B] dark:text-[#9BA3B0] mb-1.5"
+              className="block text-xs font-medium text-[#4E5D57] dark:text-[#9EB0A8] mb-1.5"
             >
               Morning reminder time
             </label>
@@ -254,14 +257,14 @@ export function SettingsView({
                 await onUpdatePreferences({ notificationTime: e.target.value || '07:00' });
                 flashSaved();
               }}
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#D0D5DD] dark:border-[#303846] bg-[#F8F9FB] dark:bg-[#0D1117] text-[#111827] dark:text-[#F0F2F5] tabular-nums"
+              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#C8D2C9] dark:border-[#2E4239] bg-[#F8F7F2] dark:bg-[#0E1512] text-[#14201C] dark:text-[#EEF3F0] tabular-nums focus:border-[#174C3C] dark:focus:border-[#E9B949] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="notif-frequency"
-              className="block text-xs font-medium text-[#525B6B] dark:text-[#9BA3B0] mb-1.5"
+              className="block text-xs font-medium text-[#4E5D57] dark:text-[#9EB0A8] mb-1.5"
             >
               Frequency
             </label>
@@ -274,7 +277,7 @@ export function SettingsView({
                 });
                 flashSaved();
               }}
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#D0D5DD] dark:border-[#303846] bg-[#F8F9FB] dark:bg-[#0D1117] text-[#111827] dark:text-[#F0F2F5]"
+              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#C8D2C9] dark:border-[#2E4239] bg-[#F8F7F2] dark:bg-[#0E1512] text-[#14201C] dark:text-[#EEF3F0] focus:border-[#174C3C] dark:focus:border-[#E9B949] focus:outline-none"
             >
               <option value="daily">Every day</option>
               <option value="weekdays">Weekdays (Mon–Fri)</option>
@@ -283,8 +286,8 @@ export function SettingsView({
           </div>
         </div>
 
-        <div className="pt-4 border-t border-[#ECEFF3] dark:border-[#232A35] flex flex-wrap items-center justify-between gap-4">
-          <label className="inline-flex items-center gap-2.5 text-sm text-[#111827] dark:text-[#F0F2F5] cursor-pointer">
+        <div className="pt-4 border-t border-[#E6EBE6] dark:border-[#21312A] flex flex-wrap items-center justify-between gap-4">
+          <label className="inline-flex items-center gap-2.5 text-sm text-[#14201C] dark:text-[#EEF3F0] cursor-pointer">
             <input
               type="checkbox"
               checked={profile.eveningReviewEnabled}
@@ -292,7 +295,7 @@ export function SettingsView({
                 await onUpdatePreferences({ eveningReviewEnabled: e.target.checked });
                 flashSaved();
               }}
-              className="rounded border-[#D0D5DD] accent-[#1E3A8A]"
+              className="rounded border-[#C8D2C9] accent-[#174C3C]"
             />
             Optional evening knowledge review
           </label>
@@ -305,7 +308,7 @@ export function SettingsView({
               await onUpdatePreferences({ eveningReviewTime: e.target.value || '20:00' });
               flashSaved();
             }}
-            className="px-3 py-1.5 text-sm rounded-lg border border-[#D0D5DD] dark:border-[#303846] bg-[#F8F9FB] dark:bg-[#0D1117] text-[#111827] dark:text-[#F0F2F5] tabular-nums disabled:opacity-45"
+            className="px-3 py-1.5 text-sm rounded-lg border border-[#C8D2C9] dark:border-[#2E4239] bg-[#F8F7F2] dark:bg-[#0E1512] text-[#14201C] dark:text-[#EEF3F0] tabular-nums disabled:opacity-45"
           />
         </div>
 
@@ -313,21 +316,23 @@ export function SettingsView({
           <button
             type="button"
             onClick={handlePreviewNotification}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#D0D5DD] dark:border-[#303846] text-[#111827] dark:text-[#F0F2F5] hover:bg-[#F2F4F7] dark:hover:bg-[#1F2630] cursor-pointer"
+            className="kv-btn-secondary group inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg cursor-pointer"
           >
-            <Bell className="w-3.5 h-3.5" />
+            <span key={bellRingKey} className={bellRingKey > 0 ? 'inline-flex kv-bell-ring' : 'inline-flex'}>
+              <Bell className="w-3.5 h-3.5" />
+            </span>
             Send test notification
           </button>
         </div>
       </section>
 
       {/* Preferred Categories & Learning Goal */}
-      <section className="border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] rounded-xl p-6 space-y-6">
+      <section className="border border-[#DCE2DC] dark:border-[#24342D] bg-white dark:bg-[#141F1B] rounded-xl p-6 space-y-6 transition-shadow duration-300 hover:shadow-[var(--kv-card-shadow-hover)]">
         <div>
-          <h2 className="font-serif text-xl font-medium text-[#111827] dark:text-[#F0F2F5] mb-1">
+          <h2 className="font-serif text-xl font-medium text-[#14201C] dark:text-[#EEF3F0] mb-1">
             Preferred Discovery Categories
           </h2>
-          <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0]">
+          <p className="text-xs text-[#4E5D57] dark:text-[#9EB0A8]">
             English Language & Linguistics remains prioritized alongside the fields you select below.
           </p>
         </div>
@@ -340,10 +345,10 @@ export function SettingsView({
                 key={cat.id}
                 type="button"
                 onClick={() => toggleCategory(cat.id)}
-                className={`text-left px-4 py-3 text-sm rounded-lg border transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                className={`text-left px-4 py-3 text-sm rounded-lg border transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer flex items-center justify-between gap-2 ${
                   selected
-                    ? 'border-[#1E3A8A] dark:border-[#60A5FA] bg-[#EFF6FF] dark:bg-[#162338] text-[#1E3A8A] dark:text-[#BFDBFE] font-medium'
-                    : 'border-[#E4E7EC] dark:border-[#262D38] text-[#424B5A] dark:text-[#C5CCD6] hover:bg-[#F8F9FB] dark:hover:bg-[#1C222B]'
+                    ? 'border-[#174C3C] dark:border-[#E9B949] bg-[#DDE9DF]/80 dark:bg-[#1D2E27] text-[#174C3C] dark:text-[#E9B949] font-medium'
+                    : 'border-[#DCE2DC] dark:border-[#24342D] text-[#3F4E48] dark:text-[#C4D3CB] hover:bg-[#F0F6F1] dark:hover:bg-[#192822] hover:border-[#174C3C]/50 dark:hover:border-[#6CC39F]/50'
                 }`}
               >
                 <span className="truncate">
@@ -355,8 +360,8 @@ export function SettingsView({
           })}
         </div>
 
-        <div className="pt-4 border-t border-[#ECEFF3] dark:border-[#232A35]">
-          <p className="text-xs font-medium text-[#525B6B] dark:text-[#9BA3B0] mb-3">
+        <div className="pt-4 border-t border-[#E6EBE6] dark:border-[#21312A]">
+          <p className="text-xs font-medium text-[#4E5D57] dark:text-[#9EB0A8] mb-3">
             Daily learning goal
           </p>
           <div className="grid grid-cols-3 gap-2.5">
@@ -374,10 +379,10 @@ export function SettingsView({
                   await onUpdatePreferences({ dailyGoal: g.id });
                   flashSaved();
                 }}
-                className={`py-2.5 px-3 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                className={`py-2.5 px-3 text-xs font-medium rounded-lg border transition-all duration-200 active:scale-95 cursor-pointer ${
                   profile.dailyGoal === g.id
-                    ? 'border-[#1E3A8A] dark:border-[#60A5FA] bg-[#EFF6FF] dark:bg-[#162338] text-[#1E3A8A] dark:text-[#BFDBFE]'
-                    : 'border-[#E4E7EC] dark:border-[#262D38] text-[#424B5A] dark:text-[#C5CCD6]'
+                    ? 'border-[#174C3C] dark:border-[#E9B949] bg-[#DDE9DF]/80 dark:bg-[#1D2E27] text-[#174C3C] dark:text-[#E9B949]'
+                    : 'border-[#DCE2DC] dark:border-[#24342D] text-[#3F4E48] dark:text-[#C4D3CB] hover:bg-[#F0F6F1] dark:hover:bg-[#192822]'
                 }`}
               >
                 {g.label}
@@ -388,21 +393,21 @@ export function SettingsView({
       </section>
 
       {/* Documentation */}
-      <section className="border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+      <section className="kv-discovery-card group border rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-serif text-xl font-medium text-[#111827] dark:text-[#F0F2F5]">
+          <h2 className="font-serif text-xl font-medium text-[#14201C] dark:text-[#EEF3F0]">
             Project Documentation
           </h2>
-          <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mt-1">
+          <p className="text-xs text-[#4E5D57] dark:text-[#9EB0A8] mt-1">
             Download the KNOWVERSE overview, architecture, API routes, and local setup guide.
           </p>
         </div>
         <a
           href="/api/readme/download"
           download="README.md"
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium rounded-lg border border-[#D0D5DD] dark:border-[#303846] text-[#111827] dark:text-[#F0F2F5] hover:bg-[#F2F4F7] dark:hover:bg-[#1F2630] transition-colors whitespace-nowrap shrink-0"
+          className="kv-btn-secondary group/btn inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium rounded-lg whitespace-nowrap shrink-0"
         >
-          <Download className="w-3.5 h-3.5" />
+          <Download className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-y-0.5" />
           Download README.md
         </a>
       </section>

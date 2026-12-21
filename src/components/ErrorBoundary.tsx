@@ -35,19 +35,19 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F8F9FB] dark:bg-[#0D1117] text-[#111827] dark:text-[#F0F2F5] p-6">
-          <div className="max-w-lg w-full border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] rounded-xl p-8">
-            <p className="text-xs font-mono tracking-wider uppercase text-[#525B6B] dark:text-[#9BA3B0] mb-3">
+        <div className="min-h-screen flex items-center justify-center bg-[#F8F7F2] dark:bg-[#0E1512] text-[#14201C] dark:text-[#EEF3F0] p-6">
+          <div className="max-w-lg w-full border border-[#DCE2DC] dark:border-[#24342D] bg-white dark:bg-[#141F1B] rounded-xl p-8 shadow-sm">
+            <p className="text-xs font-mono tracking-wider uppercase text-[#4E5D57] dark:text-[#9EB0A8] mb-3">
               Application Notice
             </p>
             <h1 className="font-serif text-2xl font-medium mb-3">Something interrupted this view</h1>
-            <p className="text-sm leading-relaxed text-[#525B6B] dark:text-[#9BA3B0] mb-6">
+            <p className="text-sm leading-relaxed text-[#4E5D57] dark:text-[#9EB0A8] mb-6">
               {this.state.message}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-4 py-2 text-sm font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] transition-colors cursor-pointer"
+              className="kv-btn-primary px-4 py-2 text-sm font-medium rounded-lg cursor-pointer"
             >
               Reload KNOWVERSE
             </button>

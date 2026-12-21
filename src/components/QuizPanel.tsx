@@ -80,23 +80,23 @@ export function QuizPanel({ discovery, bestScore = 0, onQuizComplete }: QuizPane
     <section
       id="discovery-quiz"
       aria-labelledby="quiz-heading"
-      className="border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] rounded-xl p-6 md:p-8 scroll-mt-24"
+      className="border border-[#DCE2DC] dark:border-[#24342D] bg-white dark:bg-[#141F1B] rounded-xl p-6 md:p-8 scroll-mt-24"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-4 pb-5 mb-6 border-b border-[#ECEFF3] dark:border-[#232A35]">
+      <div className="flex flex-wrap items-baseline justify-between gap-4 pb-5 mb-6 border-b border-[#E6EBE6] dark:border-[#21312A]">
         <div>
-          <p className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] mb-1.5">
+          <p className="text-xs font-mono text-[#174C3C] dark:text-[#7FD1AE] mb-1.5">
             Test Your Knowledge
           </p>
           <h3
             id="quiz-heading"
-            className="font-serif text-2xl font-medium text-[#111827] dark:text-[#F0F2F5]"
+            className="font-serif text-2xl font-medium text-[#14201C] dark:text-[#EEF3F0]"
           >
             Quick recall check
           </h3>
         </div>
-        <div className="flex items-center gap-4 text-xs text-[#525B6B] dark:text-[#9BA3B0]">
+        <div className="flex items-center gap-4 text-xs text-[#4E5D57] dark:text-[#9EB0A8]">
           {bestScore > 0 && (
-            <span className="tabular-nums font-medium text-[#0F766E] dark:text-[#5EEAD4]">
+            <span className="tabular-nums font-medium text-[#174C3C] dark:text-[#E9B949]">
               Best score: {bestScore}%
             </span>
           )}
@@ -104,12 +104,12 @@ export function QuizPanel({ discovery, bestScore = 0, onQuizComplete }: QuizPane
             type="button"
             onClick={handleGenerateFresh}
             disabled={loadingFresh}
-            className="inline-flex items-center gap-1.5 font-medium text-[#1E3A8A] dark:text-[#93C5FD] hover:underline disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            className="group inline-flex items-center gap-1.5 font-medium text-[#174C3C] dark:text-[#7FD1AE] hover:underline disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
             {loadingFresh ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
-              <RotateCw className="w-3.5 h-3.5" />
+              <RotateCw className="w-3.5 h-3.5 transition-transform duration-300 group-hover:rotate-90" />
             )}
             Try different questions
           </button>
@@ -117,7 +117,7 @@ export function QuizPanel({ discovery, bestScore = 0, onQuizComplete }: QuizPane
       </div>
 
       {error && (
-        <p className="text-sm text-[#B91C1C] dark:text-[#FCA5A5] mb-5 p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#2A1515] border border-[#FECACA] dark:border-[#5C2323]">
+        <p className="kv-dropdown-in text-sm text-[#B91C1C] dark:text-[#FCA5A5] mb-5 p-3 rounded-lg bg-[#FEF2F2] dark:bg-[#2A1515] border border-[#FECACA] dark:border-[#5C2323]">
           {error}
         </p>
       )}
@@ -132,10 +132,10 @@ export function QuizPanel({ discovery, bestScore = 0, onQuizComplete }: QuizPane
           return (
             <div key={idx} className="space-y-3">
               <div className="flex items-baseline gap-2.5">
-                <span className="font-mono text-xs text-[#525B6B] dark:text-[#9BA3B0] tabular-nums shrink-0">
+                <span className="font-mono text-xs text-[#4E5D57] dark:text-[#9EB0A8] tabular-nums shrink-0">
                   Q{idx + 1}.
                 </span>
-                <p className="text-[15px] font-medium text-[#111827] dark:text-[#F0F2F5] leading-relaxed">
+                <p className="text-[15px] font-medium text-[#14201C] dark:text-[#EEF3F0] leading-relaxed">
                   {q.prompt}
                 </p>
               </div>
@@ -156,7 +156,7 @@ export function QuizPanel({ discovery, bestScore = 0, onQuizComplete }: QuizPane
                         }
                       }}
                       placeholder="Type your answer..."
-                      className="w-full max-w-sm px-3.5 py-2.5 text-sm rounded-lg border border-[#D0D5DD] dark:border-[#303846] bg-[#F8F9FB] dark:bg-[#0D1117] text-[#111827] dark:text-[#F0F2F5] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A] disabled:opacity-75"
+                      className="w-full max-w-sm px-3.5 py-2.5 text-sm rounded-lg border border-[#C8D2C9] dark:border-[#2E4239] bg-[#F8F7F2] dark:bg-[#0E1512] text-[#14201C] dark:text-[#EEF3F0] focus:outline-none focus:border-[#174C3C] dark:focus:border-[#E9B949] disabled:opacity-75"
                     />
                     {!submitted && (
                       <button
@@ -164,15 +164,15 @@ export function QuizPanel({ discovery, bestScore = 0, onQuizComplete }: QuizPane
                         onClick={() =>
                           setRevealedHints((prev) => ({ ...prev, [idx]: !prev[idx] }))
                         }
-                        className="text-xs font-medium text-[#1E3A8A] dark:text-[#93C5FD] hover:underline cursor-pointer whitespace-nowrap"
+                        className="text-xs font-medium text-[#174C3C] dark:text-[#7FD1AE] hover:underline cursor-pointer whitespace-nowrap"
                       >
                         {hintVisible ? 'Hide hint' : 'Need a hint?'}
                       </button>
                     )}
                   </div>
                   {hintVisible && !submitted && cleanAnswer.length > 0 && (
-                    <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0]">
-                      Hint: starts with <span className="font-mono font-medium text-[#111827] dark:text-[#F0F2F5]">“{cleanAnswer[0].toUpperCase()}”</span> ({cleanAnswer.length} {cleanAnswer.length === 1 ? 'letter' : 'letters'}).
+                    <p className="kv-dropdown-in text-xs text-[#4E5D57] dark:text-[#9EB0A8]">
+                      Hint: starts with <span className="font-mono font-medium text-[#14201C] dark:text-[#EEF3F0]">“{cleanAnswer[0].toUpperCase()}”</span> ({cleanAnswer.length} {cleanAnswer.length === 1 ? 'letter' : 'letters'}).
                     </p>
                   )}
                 </div>
@@ -183,19 +183,19 @@ export function QuizPanel({ discovery, bestScore = 0, onQuizComplete }: QuizPane
                     const isRightOption = opt.trim().toLowerCase() === q.answer.trim().toLowerCase();
 
                     let style =
-                      'border-[#E4E7EC] dark:border-[#262D38] bg-[#F8F9FB] dark:bg-[#0D1117] text-[#111827] dark:text-[#E6E9EE] hover:border-[#98A2B3] dark:hover:border-[#4A5568]';
+                      'border-[#DCE2DC] dark:border-[#24342D] bg-[#F8F7F2] dark:bg-[#0E1512] text-[#14201C] dark:text-[#E2ECE7] hover:border-[#174C3C] dark:hover:border-[#6CC39F] hover:bg-[#EFF5F0] dark:hover:bg-[#192822]';
 
                     if (submitted) {
                       if (isRightOption) {
                         style =
-                          'border-[#0F766E] dark:border-[#2DD4BF] bg-[#F0FDFA] dark:bg-[#102A27] text-[#0F766E] dark:text-[#99F6E4]';
+                          'border-[#174C3C] dark:border-[#6CC39F] bg-[#DDE9DF]/80 dark:bg-[#183329] text-[#143D30] dark:text-[#B9EBD6]';
                       } else if (selected && !isRightOption) {
                         style =
                           'border-[#B91C1C] dark:border-[#F87171] bg-[#FEF2F2] dark:bg-[#2C1616] text-[#991B1B] dark:text-[#FECACA]';
                       }
                     } else if (selected) {
                       style =
-                        'border-[#1E3A8A] dark:border-[#60A5FA] bg-[#EFF6FF] dark:bg-[#162338] text-[#1E3A8A] dark:text-[#BFDBFE] font-medium';
+                        'border-[#174C3C] dark:border-[#E9B949] bg-[#DDE9DF] dark:bg-[#1D2E27] text-[#174C3C] dark:text-[#E9B949] font-medium';
                     }
 
                     return (
@@ -206,7 +206,7 @@ export function QuizPanel({ discovery, bestScore = 0, onQuizComplete }: QuizPane
                         onClick={() =>
                           setAnswers((prev) => ({ ...prev, [idx]: opt }))
                         }
-                        className={`text-left px-4 py-3 text-sm leading-snug rounded-lg border transition-colors cursor-pointer disabled:cursor-default ${style}`}
+                        className={`text-left px-4 py-3 text-sm leading-snug rounded-lg border transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.985] cursor-pointer disabled:cursor-default disabled:hover:translate-y-0 ${style}`}
                       >
                         {opt}
                       </button>
@@ -217,9 +217,9 @@ export function QuizPanel({ discovery, bestScore = 0, onQuizComplete }: QuizPane
 
               {submitted && (
                 <div
-                  className={`ml-7 mt-2 p-3.5 rounded-lg text-sm leading-relaxed flex items-start gap-2.5 ${
+                  className={`kv-dropdown-in ml-7 mt-2 p-3.5 rounded-lg text-sm leading-relaxed flex items-start gap-2.5 ${
                     correct
-                      ? 'bg-[#F0FDFA] dark:bg-[#102A27] text-[#115E59] dark:text-[#99F6E4]'
+                      ? 'bg-[#DDE9DF]/70 dark:bg-[#183329] text-[#143D30] dark:text-[#B9EBD6]'
                       : 'bg-[#FEF2F2] dark:bg-[#2C1616] text-[#7F1D1D] dark:text-[#FECACA]'
                   }`}
                 >
@@ -241,10 +241,10 @@ export function QuizPanel({ discovery, bestScore = 0, onQuizComplete }: QuizPane
         })}
       </div>
 
-      <div className="mt-8 pt-6 border-t border-[#ECEFF3] dark:border-[#232A35] flex flex-wrap items-center justify-between gap-4">
+      <div className="mt-8 pt-6 border-t border-[#E6EBE6] dark:border-[#21312A] flex flex-wrap items-center justify-between gap-4">
         {submitted && scorePercent !== null ? (
           <>
-            <p className="text-sm text-[#111827] dark:text-[#F0F2F5] tabular-nums">
+            <p className="text-sm text-[#14201C] dark:text-[#EEF3F0] tabular-nums">
               You scored <span className="font-semibold">{scorePercent}%</span>
               {scorePercent >= 66
                 ? ' — Nice work, your progress has been recorded.'
@@ -253,14 +253,14 @@ export function QuizPanel({ discovery, bestScore = 0, onQuizComplete }: QuizPane
             <button
               type="button"
               onClick={handleReset}
-              className="px-4 py-2 text-sm font-medium rounded-lg border border-[#D0D5DD] dark:border-[#303846] text-[#111827] dark:text-[#F0F2F5] hover:bg-[#F2F4F7] dark:hover:bg-[#1F2630] transition-colors cursor-pointer"
+              className="kv-btn-secondary px-4 py-2 text-sm font-medium rounded-lg cursor-pointer"
             >
               Retake quiz
             </button>
           </>
         ) : (
           <>
-            <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] tabular-nums">
+            <p className="text-xs text-[#4E5D57] dark:text-[#9EB0A8] tabular-nums">
               {answeredCount} of {questions.length} answered
               {allAnswered ? ' — ready to check!' : ''}
             </p>
@@ -268,7 +268,7 @@ export function QuizPanel({ discovery, bestScore = 0, onQuizComplete }: QuizPane
               type="button"
               onClick={handleSubmit}
               disabled={!allAnswered}
-              className="px-5 py-2.5 text-sm font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="kv-btn-primary px-5 py-2.5 text-sm font-medium rounded-lg cursor-pointer"
             >
               Check answers
             </button>
