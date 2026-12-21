@@ -17,6 +17,7 @@ import {
   Settings as SettingsIcon,
   Download,
   Bell,
+  Menu,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { CATEGORIES, CATEGORY_MAP, HERO_IMAGE_URL } from './data/categories';
@@ -84,8 +85,11 @@ const DEFAULT_GUEST_PROFILE: UserProfile = {
   eveningReviewTime: '20:00',
 };
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+function todayIso(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 function computeUpdatedStreak(lastReadDate: string, currentStreak: number, longestStreak: number) {
@@ -95,7 +99,7 @@ function computeUpdatedStreak(lastReadDate: string, currentStreak: number, longe
   }
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
-  const yIso = yesterday.toISOString().slice(0, 10);
+  const yIso = todayIso(yesterday);
   const nextStreak = lastReadDate === yIso ? currentStreak + 1 : 1;
   return {
     streakCount: nextStreak,
@@ -120,6 +124,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_GUEST_PROFILE);
+  const [currentDate, setCurrentDate] = useState<string>(() => todayIso());
 
   const [publishedDiscoveries, setPublishedDiscoveries] = useState<Discovery[]>([]);
   const [bookmarks, setBookmarks] = useState<BookmarkRecord[]>([]);
@@ -136,6 +141,7 @@ export default function App() {
     title: string;
     body: string;
   } | null>(null);
+  const [categoriesMenuOpen, setCategoriesMenuOpen] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   // Explore & Library filters
@@ -156,13 +162,6 @@ export default function App() {
     message: string;
     undoAction?: () => void;
   } | null>(null);
-  const [introDismissed, setIntroDismissed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('knowverse_intro_dismissed') === '1';
-    } catch {
-      return false;
-    }
-  });
   const toastTimerRef = useRef<number | null>(null);
   const lastNotifiedRef = useRef<string>('');
 
@@ -175,14 +174,15 @@ export default function App() {
     }, undoAction ? 4500 : 2800);
   }, []);
 
-  const dismissIntro = () => {
-    setIntroDismissed(true);
-    try {
-      localStorage.setItem('knowverse_intro_dismissed', '1');
-    } catch {
-      // ignore storage restrictions
-    }
-  };
+  // Close categories drawer on Escape key
+  useEffect(() => {
+    if (!categoriesMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCategoriesMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [categoriesMenuOpen]);
 
   // Combined discoveries library (AI published + curated seeds, deduplicated by id)
   const allDiscoveries = useMemo(() => {
@@ -196,23 +196,141 @@ export default function App() {
     );
   }, [publishedDiscoveries]);
 
+  // Keep currentDate synced when midnight passes or user returns to the tab
+  useEffect(() => {
+    const syncDate = () => {
+      const next = todayIso();
+      setCurrentDate((prev) => (prev === next ? prev : next));
+    };
+    const timer = window.setInterval(syncDate, 60000);
+    window.addEventListener('focus', syncDate);
+    document.addEventListener('visibilitychange', syncDate);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', syncDate);
+      document.removeEventListener('visibilitychange', syncDate);
+    };
+  }, []);
+
   const todayDiscovery = useMemo(
-    () => getTodaysDiscovery(allDiscoveries, profile.preferredCategories),
-    [allDiscoveries, profile.preferredCategories]
+    () => getTodaysDiscovery(allDiscoveries, profile.preferredCategories, currentDate),
+    [allDiscoveries, profile.preferredCategories, currentDate]
   );
 
   // Load guest localStorage state on initial boot
   useEffect(() => {
+    const hasCategory = (id: unknown): id is CategoryId =>
+      typeof id === 'string' && Object.prototype.hasOwnProperty.call(CATEGORY_MAP, id);
     try {
       const raw = localStorage.getItem(GUEST_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.profile) setProfile((prev) => ({ ...prev, ...parsed.profile }));
-        if (Array.isArray(parsed.bookmarks)) setBookmarks(parsed.bookmarks);
-        if (parsed.progressMap) setProgressMap(parsed.progressMap);
-        if (Array.isArray(parsed.flashcards)) setFlashcards(parsed.flashcards);
-        if (Array.isArray(parsed.publishedDiscoveries))
-          setPublishedDiscoveries(parsed.publishedDiscoveries);
+      if (!raw || raw.length > 512 * 1024) return;
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+      const data = parsed as Record<string, unknown>;
+
+      if (data.profile && typeof data.profile === 'object' && !Array.isArray(data.profile)) {
+        const p = data.profile as Record<string, unknown>;
+        setProfile((prev) => ({
+          ...prev,
+          streakCount:
+            typeof p.streakCount === 'number' && Number.isFinite(p.streakCount)
+              ? Math.max(0, Math.min(10000, Math.round(p.streakCount)))
+              : prev.streakCount,
+          longestStreak:
+            typeof p.longestStreak === 'number' && Number.isFinite(p.longestStreak)
+              ? Math.max(0, Math.min(10000, Math.round(p.longestStreak)))
+              : prev.longestStreak,
+          lastReadDate:
+            typeof p.lastReadDate === 'string' && /^(|\d{4}-\d{2}-\d{2})$/.test(p.lastReadDate)
+              ? p.lastReadDate
+              : prev.lastReadDate,
+          preferredCategories: Array.isArray(p.preferredCategories)
+            ? p.preferredCategories.filter(hasCategory)
+            : prev.preferredCategories,
+          dailyGoal:
+            p.dailyGoal === '1_daily' || p.dailyGoal === '2_deep' || p.dailyGoal === '3_explorer'
+              ? p.dailyGoal
+              : prev.dailyGoal,
+          theme:
+            p.theme === 'light' || p.theme === 'dark' || p.theme === 'system'
+              ? p.theme
+              : prev.theme,
+          notificationEnabled:
+            typeof p.notificationEnabled === 'boolean'
+              ? p.notificationEnabled
+              : prev.notificationEnabled,
+          notificationTime:
+            typeof p.notificationTime === 'string' && /^[0-2]\d:[0-5]\d$/.test(p.notificationTime)
+              ? p.notificationTime
+              : prev.notificationTime,
+          notificationFrequency:
+            p.notificationFrequency === 'daily' ||
+            p.notificationFrequency === 'weekdays' ||
+            p.notificationFrequency === 'weekends'
+              ? p.notificationFrequency
+              : prev.notificationFrequency,
+          eveningReviewEnabled:
+            typeof p.eveningReviewEnabled === 'boolean'
+              ? p.eveningReviewEnabled
+              : prev.eveningReviewEnabled,
+          eveningReviewTime:
+            typeof p.eveningReviewTime === 'string' && /^[0-2]\d:[0-5]\d$/.test(p.eveningReviewTime)
+              ? p.eveningReviewTime
+              : prev.eveningReviewTime,
+        }));
+      }
+      if (Array.isArray(data.bookmarks)) {
+        setBookmarks(
+          data.bookmarks.filter(
+            (b): b is BookmarkRecord =>
+              Boolean(b) &&
+              typeof b === 'object' &&
+              typeof (b as BookmarkRecord).discoveryId === 'string' &&
+              hasCategory((b as BookmarkRecord).categoryId)
+          )
+        );
+      }
+      if (
+        data.progressMap &&
+        typeof data.progressMap === 'object' &&
+        !Array.isArray(data.progressMap)
+      ) {
+        const cleanProgress: Record<string, ProgressRecord> = {};
+        for (const [k, v] of Object.entries(data.progressMap as Record<string, unknown>)) {
+          if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+          if (
+            v &&
+            typeof v === 'object' &&
+            typeof (v as ProgressRecord).discoveryId === 'string' &&
+            hasCategory((v as ProgressRecord).categoryId)
+          ) {
+            cleanProgress[k] = v as ProgressRecord;
+          }
+        }
+        setProgressMap(cleanProgress);
+      }
+      if (Array.isArray(data.flashcards)) {
+        setFlashcards(
+          data.flashcards.filter(
+            (c): c is FlashcardRecord =>
+              Boolean(c) &&
+              typeof c === 'object' &&
+              typeof (c as FlashcardRecord).id === 'string' &&
+              hasCategory((c as FlashcardRecord).categoryId)
+          )
+        );
+      }
+      if (Array.isArray(data.publishedDiscoveries)) {
+        setPublishedDiscoveries(
+          data.publishedDiscoveries.filter(
+            (d): d is Discovery =>
+              Boolean(d) &&
+              typeof d === 'object' &&
+              typeof (d as Discovery).id === 'string' &&
+              typeof (d as Discovery).title === 'string' &&
+              hasCategory((d as Discovery).categoryId)
+          )
+        );
       }
     } catch {
       // ignore corrupted guest cache
@@ -574,11 +692,13 @@ export default function App() {
     }
   };
 
-  const handleSignIn = async () => {
+  const handleSignIn = async (redirectToDashboard = true) => {
     try {
       await signInWithGoogle();
-      setActiveDiscovery(null);
-      setView('dashboard');
+      if (redirectToDashboard) {
+        setActiveDiscovery(null);
+        setView('dashboard');
+      }
       showToast('Signed in to KNOWVERSE.');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Sign-in cancelled or failed.';
@@ -689,7 +809,7 @@ export default function App() {
 
   const completedCount = Object.values(progressMap).filter((p) => p.completed).length;
   const completedTodayCount = Object.values(progressMap).filter(
-    (p) => p.completed && p.completedDate === todayIso()
+    (p) => p.completed && p.completedDate === currentDate
   ).length;
   const dailyGoalTarget =
     profile.dailyGoal === '3_explorer' ? 3 : profile.dailyGoal === '2_deep' ? 2 : 1;
@@ -700,14 +820,26 @@ export default function App() {
       {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
       <header className="sticky top-0 z-30 border-b border-[#E4E7EC] dark:border-[#262D38] bg-[#F8F9FB]/95 dark:bg-[#0D1117]/95 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single text element wordmark */}
-          <button
-            type="button"
-            onClick={() => navigate('home')}
-            className="font-serif text-xl font-semibold tracking-tight text-[#111827] dark:text-[#F0F2F5] whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            KNOWVERSE
-          </button>
+          {/* Zone 1: Categories hamburger + single text element wordmark */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCategoriesMenuOpen((prev) => !prev)}
+              aria-label="Browse categories"
+              aria-expanded={categoriesMenuOpen}
+              aria-controls="categories-drawer"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] text-[#111827] dark:text-[#F0F2F5] hover:border-[#98A2B3] dark:hover:border-[#4A5568] transition-colors cursor-pointer shrink-0"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('home')}
+              className="font-serif text-xl font-semibold tracking-tight text-[#111827] dark:text-[#F0F2F5] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              KNOWVERSE
+            </button>
+          </div>
 
           {/* Zone 2: clean single-line text links */}
           <nav
@@ -776,26 +908,11 @@ export default function App() {
             onAddFlashcard={handleAddFlashcard}
             onSelectConcept={openDiscovery}
             onGenerateRelated={(topicTitle, catId) => openGenerator(catId, topicTitle)}
+            isAuthenticated={Boolean(firebaseUser)}
+            onSignIn={() => handleSignIn(false)}
           />
         ) : view === 'home' ? (
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 space-y-14">
-            {/* Gentle First-Time Welcome Tip */}
-            {completedCount === 0 && !introDismissed && (
-              <div className="rounded-xl border border-[#DCE3EE] dark:border-[#243044] bg-[#F2F5FA] dark:bg-[#131A26] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
-                <p className="text-sm text-[#262E3B] dark:text-[#DCE1E8] leading-relaxed">
-                  <span className="font-semibold text-[#1E3A8A] dark:text-[#93C5FD]">New here?</span>{' '}
-                  Start with today’s short read below. Use <span className="font-medium">Explain It Again</span> anytime you want a simpler angle, listen aloud, or save favorites for later.
-                </p>
-                <button
-                  type="button"
-                  onClick={dismissIntro}
-                  className="text-xs font-medium text-[#1E3A8A] dark:text-[#93C5FD] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Got it
-                </button>
-              </div>
-            )}
-
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20 space-y-12">
             {/* Hero Daily Discovery Split */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
               <div className="lg:col-span-7 flex flex-col justify-center">
@@ -804,7 +921,7 @@ export default function App() {
                     Today’s Discovery
                   </span>
                   <span aria-hidden="true" className="mx-2">·</span>
-                  <span>{formatReadableDate(todayDiscovery.publishedDate)}</span>
+                  <span>{formatReadableDate(currentDate)}</span>
                   <span aria-hidden="true" className="mx-2">·</span>
                   <span>{CATEGORY_MAP[todayDiscovery.categoryId].shortName}</span>
                   <span aria-hidden="true" className="mx-2">·</span>
@@ -844,16 +961,8 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => openGenerator('linguistics')}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-2 text-sm text-[#525B6B] dark:text-[#9BA3B0] hover:text-[#1E3A8A] dark:hover:text-[#93C5FD] transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <Plus className="w-4 h-4" />
-                    New concept
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => handleToggleSave(todayDiscovery)}
-                    className="inline-flex items-center gap-1.5 px-2 py-2 text-sm text-[#525B6B] dark:text-[#9BA3B0] hover:text-[#1E3A8A] dark:hover:text-[#93C5FD] transition-colors cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-2 text-sm text-[#525B6B] dark:text-[#9BA3B0] hover:text-[#1E3A8A] dark:hover:text-[#93C5FD] transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Bookmark
                       className="w-4 h-4"
@@ -885,151 +994,31 @@ export default function App() {
               </div>
             </section>
 
-            {/* The Linguist's Corner Spotlight */}
-            <section className="space-y-6">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="text-xs font-mono text-[#8C5E14] dark:text-[#FBBF24] mb-1.5">
-                    Primary Focus · English Language & Linguistics
-                  </p>
-                  <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#111827] dark:text-[#F0F2F5]">
-                    The Linguist’s Corner
-                  </h2>
-                </div>
+            {/* Quiet Navigation Strip */}
+            <section className="border-t border-[#E4E7EC] dark:border-[#262D38] pt-7 flex flex-wrap items-center justify-between gap-4 text-sm">
+              <button
+                type="button"
+                onClick={() => setCategoriesMenuOpen(true)}
+                className="inline-flex items-center gap-2 font-medium text-[#111827] dark:text-[#F0F2F5] hover:text-[#1E3A8A] dark:hover:text-[#93C5FD] transition-colors cursor-pointer"
+              >
+                <Menu className="w-4 h-4" />
+                Browse all {CATEGORIES.length} categories
+              </button>
+              <div className="flex flex-wrap items-center gap-6">
                 <button
                   type="button"
                   onClick={() => navigate('linguists-corner')}
-                  className="text-sm font-medium text-[#1E3A8A] dark:text-[#93C5FD] hover:underline cursor-pointer whitespace-nowrap"
+                  className="text-[#525B6B] dark:text-[#9BA3B0] hover:text-[#1E3A8A] dark:hover:text-[#93C5FD] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  Open Linguist’s Corner →
+                  The Linguist’s Corner →
                 </button>
-              </div>
-              <div className="grid gap-6 md:grid-cols-3">
-                {linguistDiscoveries.slice(0, 3).map((d) => (
-                  <DiscoveryCard
-                    key={d.id}
-                    discovery={d}
-                    isSaved={savedSet.has(d.id)}
-                    isCompleted={Boolean(progressMap[d.id]?.completed)}
-                    onOpen={openDiscovery}
-                    onToggleSave={handleToggleSave}
-                  />
-                ))}
-              </div>
-            </section>
-
-            {/* Categories A-G Visual Index */}
-            <section className="space-y-6">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] mb-1.5">
-                    Seven Disciplines
-                  </p>
-                  <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#111827] dark:text-[#F0F2F5]">
-                    Explore by Category
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('explore')}
-                  className="text-sm font-medium text-[#1E3A8A] dark:text-[#93C5FD] hover:underline cursor-pointer whitespace-nowrap"
-                >
-                  View all discoveries →
-                </button>
-              </div>
-
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {CATEGORIES.slice(0, 6).map((cat) => {
-                  const count = allDiscoveries.filter((d) => d.categoryId === cat.id).length;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => {
-                        setExploreCategory(cat.id);
-                        navigate('explore');
-                      }}
-                      className="group text-left rounded-xl overflow-hidden border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] hover:border-[#98A2B3] dark:hover:border-[#4A5568] transition-colors cursor-pointer flex flex-col"
-                    >
-                      <CategoryVisual categoryId={cat.id} aspectClass="aspect-[16/10]" />
-                      <div className="p-5 flex-1 flex flex-col justify-between">
-                        <div>
-                          <p className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] mb-1 tabular-nums">
-                            {cat.letter} · {count} {count === 1 ? 'concept' : 'concepts'}
-                          </p>
-                          <h3 className="font-serif text-lg font-medium text-[#111827] dark:text-[#F0F2F5] mb-1.5 group-hover:text-[#1E3A8A] dark:group-hover:text-[#93C5FD] transition-colors">
-                            {cat.name}
-                          </h3>
-                          <p className="text-xs leading-relaxed text-[#525B6B] dark:text-[#9BA3B0] line-clamp-2">
-                            {cat.description}
-                          </p>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Compact 7th Category Entry (Arts, Culture & General Knowledge) */}
-              {(() => {
-                const arts = CATEGORY_MAP.arts;
-                const count = allDiscoveries.filter((d) => d.categoryId === 'arts').length;
-                return (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setExploreCategory('arts');
-                      navigate('explore');
-                    }}
-                    className="w-full text-left border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] hover:border-[#98A2B3] dark:hover:border-[#4A5568] rounded-xl p-6 flex flex-wrap items-center justify-between gap-4 transition-colors cursor-pointer"
-                  >
-                    <div>
-                      <p className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] mb-1 tabular-nums">
-                        {arts.letter} · {count} {count === 1 ? 'concept' : 'concepts'}
-                      </p>
-                      <h3 className="font-serif text-xl font-medium text-[#111827] dark:text-[#F0F2F5]">
-                        {arts.name}
-                      </h3>
-                      <p className="text-sm text-[#525B6B] dark:text-[#9BA3B0] mt-1">
-                        {arts.description}
-                      </p>
-                    </div>
-                    <span className="text-sm font-medium text-[#1E3A8A] dark:text-[#93C5FD] whitespace-nowrap">
-                      Explore Arts & Culture →
-                    </span>
-                  </button>
-                );
-              })()}
-            </section>
-
-            {/* Recent Cross-Disciplinary Discoveries */}
-            <section className="space-y-6">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#111827] dark:text-[#F0F2F5]">
-                  Recent Across Disciplines
-                </h2>
                 <button
                   type="button"
                   onClick={() => navigate('library')}
-                  className="text-sm font-medium text-[#1E3A8A] dark:text-[#93C5FD] hover:underline cursor-pointer whitespace-nowrap"
+                  className="text-[#525B6B] dark:text-[#9BA3B0] hover:text-[#1E3A8A] dark:hover:text-[#93C5FD] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  Open full library →
+                  Full Library →
                 </button>
-              </div>
-              <div className="grid gap-6 md:grid-cols-3">
-                {allDiscoveries
-                  .filter((d) => d.categoryId !== 'linguistics')
-                  .slice(0, 3)
-                  .map((d) => (
-                    <DiscoveryCard
-                      key={d.id}
-                      discovery={d}
-                      isSaved={savedSet.has(d.id)}
-                      isCompleted={Boolean(progressMap[d.id]?.completed)}
-                      onOpen={openDiscovery}
-                      onToggleSave={handleToggleSave}
-                    />
-                  ))}
               </div>
             </section>
           </div>
@@ -1424,6 +1413,131 @@ export default function App() {
         })}
       </nav>
 
+      {/* Categories Hamburger Drawer */}
+      {categoriesMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Knowledge categories"
+        >
+          <button
+            type="button"
+            aria-label="Close categories menu"
+            onClick={() => setCategoriesMenuOpen(false)}
+            className="fixed inset-0 bg-[#111827]/40 backdrop-blur-[1px] cursor-pointer"
+          />
+          <aside
+            id="categories-drawer"
+            className="relative z-10 w-full max-w-xs bg-[#F8F9FB] dark:bg-[#0D1117] border-r border-[#E4E7EC] dark:border-[#262D38] h-full flex flex-col shadow-2xl"
+          >
+            <div className="px-5 h-16 border-b border-[#E4E7EC] dark:border-[#262D38] flex items-center justify-between gap-3 shrink-0">
+              <p className="font-serif text-lg font-medium text-[#111827] dark:text-[#F0F2F5]">
+                Categories
+              </p>
+              <button
+                type="button"
+                onClick={() => setCategoriesMenuOpen(false)}
+                aria-label="Close menu"
+                className="p-1.5 rounded-lg text-[#525B6B] dark:text-[#9BA3B0] hover:bg-[#EEF1F5] dark:hover:bg-[#1C222B] hover:text-[#111827] dark:hover:text-[#F0F2F5] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setExploreCategory('all');
+                  navigate('explore');
+                  setCategoriesMenuOpen(false);
+                }}
+                className={`w-full text-left px-3.5 py-2.5 rounded-lg text-sm flex items-center justify-between transition-colors cursor-pointer ${
+                  !activeDiscovery && view === 'explore' && exploreCategory === 'all'
+                    ? 'bg-[#EFF6FF] dark:bg-[#162338] text-[#1E3A8A] dark:text-[#BFDBFE] font-medium'
+                    : 'text-[#111827] dark:text-[#F0F2F5] hover:bg-[#EEF1F5] dark:hover:bg-[#1C222B]'
+                }`}
+              >
+                <span>All discoveries</span>
+                <span className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] tabular-nums">
+                  {allDiscoveries.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  navigate('linguists-corner');
+                  setCategoriesMenuOpen(false);
+                }}
+                className={`w-full text-left px-3.5 py-2.5 rounded-lg text-sm flex items-center justify-between transition-colors cursor-pointer ${
+                  !activeDiscovery && view === 'linguists-corner'
+                    ? 'bg-[#EFF6FF] dark:bg-[#162338] text-[#1E3A8A] dark:text-[#BFDBFE] font-medium'
+                    : 'text-[#111827] dark:text-[#F0F2F5] hover:bg-[#EEF1F5] dark:hover:bg-[#1C222B]'
+                }`}
+              >
+                <span>The Linguist’s Corner</span>
+                <span className="text-xs font-mono text-[#8C5E14] dark:text-[#FBBF24]">
+                  Featured
+                </span>
+              </button>
+
+              <div className="pt-3 mt-3 border-t border-[#E4E7EC] dark:border-[#262D38] space-y-1">
+                <p className="px-3.5 pb-1 text-[11px] font-mono uppercase tracking-wider text-[#525B6B] dark:text-[#9BA3B0]">
+                  Disciplines A–G
+                </p>
+                {CATEGORIES.map((cat) => {
+                  const count = allDiscoveries.filter((d) => d.categoryId === cat.id).length;
+                  const active =
+                    !activeDiscovery && view === 'explore' && exploreCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        setExploreCategory(cat.id);
+                        navigate('explore');
+                        setCategoriesMenuOpen(false);
+                      }}
+                      className={`w-full text-left px-3.5 py-2.5 rounded-lg text-sm transition-colors cursor-pointer flex items-start justify-between gap-3 ${
+                        active
+                          ? 'bg-[#EFF6FF] dark:bg-[#162338] text-[#1E3A8A] dark:text-[#BFDBFE] font-medium'
+                          : 'text-[#262E3B] dark:text-[#DCE1E8] hover:bg-[#EEF1F5] dark:hover:bg-[#1C222B]'
+                      }`}
+                    >
+                      <span className="leading-snug">
+                        <span className="font-mono text-xs text-[#525B6B] dark:text-[#9BA3B0] mr-2">
+                          {cat.letter}
+                        </span>
+                        {cat.name}
+                      </span>
+                      <span className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] tabular-nums shrink-0 mt-0.5">
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-[#E4E7EC] dark:border-[#262D38] shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setCategoriesMenuOpen(false);
+                  openGenerator('linguistics');
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Generate new concept
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
       {/* AI Generation Modal */}
       <GenerateDiscoveryModal
         open={genModalOpen}
@@ -1431,6 +1545,8 @@ export default function App() {
         defaultFocusHint={genDefaultHint}
         loading={genLoading}
         error={genError}
+        isAuthenticated={Boolean(firebaseUser)}
+        onSignIn={() => handleSignIn(false)}
         onClose={() => !genLoading && setGenModalOpen(false)}
         onGenerate={handleGenerateDiscovery}
       />

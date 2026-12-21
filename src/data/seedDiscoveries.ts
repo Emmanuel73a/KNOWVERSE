@@ -949,19 +949,63 @@ export const SEED_DISCOVERIES: Discovery[] = [
   },
 ];
 
+function getDayNumberFromIso(dateIso: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateIso);
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]) - 1;
+    const day = Number(match[3]);
+    return Math.floor(Date.UTC(year, month, day) / 86_400_000);
+  }
+  const now = new Date();
+  return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000);
+}
+
+function getLocalIsoDate(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function getTodaysDiscovery(
   allDiscoveries: Discovery[],
-  preferredCategories: string[] = []
+  preferredCategories: string[] = [],
+  dateIso: string = getLocalIsoDate()
 ): Discovery {
   if (allDiscoveries.length === 0) return SEED_DISCOVERIES[0];
 
-  // Prioritize Linguist's Corner / featured daily if matching today or newest
-  const featured = allDiscoveries.find((d) => d.isFeaturedDaily);
-  if (featured) return featured;
+  // Keep pool order deterministic regardless of save/sort state
+  const sorted = [...allDiscoveries].sort((a, b) => a.id.localeCompare(b.id));
+  const dayNumber = Math.abs(getDayNumberFromIso(dateIso));
 
-  const linguistFirst = allDiscoveries.filter((d) => d.isLinguistCorner);
-  if (preferredCategories.length > 0 && preferredCategories.includes('linguistics') && linguistFirst.length > 0) {
-    return linguistFirst[0];
+  const linguistPool = sorted.filter((d) => d.isLinguistCorner);
+  const nonLinguistPool = sorted.filter((d) => !d.isLinguistCorner);
+
+  const hasPrefs = preferredCategories.length > 0;
+  const wantsLinguistics = !hasPrefs || preferredCategories.includes('linguistics');
+  const preferredOtherPool = hasPrefs
+    ? nonLinguistPool.filter((d) => preferredCategories.includes(d.categoryId))
+    : nonLinguistPool;
+  const otherPool = preferredOtherPool.length > 0 ? preferredOtherPool : nonLinguistPool;
+
+  // If the user explicitly excluded linguistics, rotate through their preferred discoveries
+  if (!wantsLinguistics) {
+    const preferredPool = sorted.filter((d) => preferredCategories.includes(d.categoryId));
+    const pool = preferredPool.length > 0 ? preferredPool : sorted;
+    return pool[dayNumber % pool.length];
   }
-  return allDiscoveries[0];
+
+  // Prioritize The Linguist's Corner (2 out of every 3 days) while rotating cleanly across all disciplines
+  if (linguistPool.length > 0 && otherPool.length > 0) {
+    const slot = dayNumber % 3;
+    if (slot === 2) {
+      const otherIndex = Math.floor(dayNumber / 3) % otherPool.length;
+      return otherPool[otherIndex];
+    }
+    const linguistIndex = (Math.floor(dayNumber / 3) * 2 + slot) % linguistPool.length;
+    return linguistPool[linguistIndex];
+  }
+
+  return sorted[dayNumber % sorted.length];
 }

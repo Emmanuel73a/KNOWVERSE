@@ -1,3 +1,4 @@
+import { auth } from './firebase';
 import type {
   CategoryId,
   ComparisonResult,
@@ -9,9 +10,18 @@ import type {
 } from '../types';
 
 async function postJson<T>(url: string, body: Record<string, unknown>): Promise<T> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Please sign in with Google to use AI study tools.');
+  }
+
+  const idToken = await currentUser.getIdToken();
   const response = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
     body: JSON.stringify(body),
   });
 
@@ -54,6 +64,9 @@ export async function generateDiscoveryFromAI(params: {
   );
 
   const d = data.discovery;
+  if (!d || typeof d !== 'object' || typeof d.title !== 'string' || !d.title.trim()) {
+    throw new Error('Received an incomplete discovery from the server. Please try again.');
+  }
   const slug = d.title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -61,9 +74,30 @@ export async function generateDiscoveryFromAI(params: {
     .slice(0, 60);
   const stamp = Date.now().toString(36).slice(-5);
   const today = new Date().toISOString().slice(0, 10);
+  const validCategories: CategoryId[] = [
+    'linguistics',
+    'literature',
+    'science',
+    'history',
+    'philosophy',
+    'economics',
+    'arts',
+  ];
+  const safeCategory: CategoryId = validCategories.includes(d.categoryId)
+    ? d.categoryId
+    : params.categoryId;
 
   return {
     ...d,
+    categoryId: safeCategory,
+    readTimeMinutes: Math.max(2, Math.min(12, Math.round(Number(d.readTimeMinutes) || 4))),
+    questions: Array.isArray(d.questions) ? d.questions.slice(0, 5) : [],
+    furtherExploration: Array.isArray(d.furtherExploration)
+      ? d.furtherExploration.filter((s): s is string => typeof s === 'string').slice(0, 8)
+      : [],
+    references: Array.isArray(d.references)
+      ? d.references.filter((s): s is string => typeof s === 'string').slice(0, 8)
+      : [],
     id: `${slug || 'discovery'}-${stamp}`,
     publishedDate: today,
     sourceType: 'ai_generated',

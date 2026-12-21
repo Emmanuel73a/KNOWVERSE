@@ -150,7 +150,10 @@ export function createDefaultProfile(user: User): UserProfile {
     uid: user.uid,
     displayName: (user.displayName || user.email?.split('@')[0] || 'Scholar').slice(0, 100),
     email: (user.email || '').slice(0, 200),
-    photoURL: user.photoURL ? user.photoURL.slice(0, 500) : undefined,
+    photoURL:
+      user.photoURL && /^https:\/\//i.test(user.photoURL)
+        ? user.photoURL.slice(0, 500)
+        : undefined,
     streakCount: 0,
     longestStreak: 0,
     lastReadDate: '',

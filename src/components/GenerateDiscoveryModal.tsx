@@ -9,6 +9,8 @@ interface GenerateDiscoveryModalProps {
   defaultFocusHint?: string;
   loading: boolean;
   error: string | null;
+  isAuthenticated: boolean;
+  onSignIn: () => Promise<void>;
   onClose: () => void;
   onGenerate: (params: {
     categoryId: CategoryId;
@@ -24,6 +26,8 @@ export function GenerateDiscoveryModal({
   defaultFocusHint = '',
   loading,
   error,
+  isAuthenticated,
+  onSignIn,
   onClose,
   onGenerate,
 }: GenerateDiscoveryModalProps) {
@@ -171,6 +175,21 @@ export function GenerateDiscoveryModal({
             />
           </div>
 
+          {!isAuthenticated && (
+            <div className="p-3.5 rounded-lg bg-[#EFF6FF] dark:bg-[#162338] border border-[#BFDBFE] dark:border-[#294066] text-xs text-[#1E3A8A] dark:text-[#BFDBFE] flex flex-wrap items-center justify-between gap-3">
+              <span>Sign in with Google to generate new discoveries and save them to your account.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  onSignIn().catch(() => {});
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#1E3A8A] text-white font-medium hover:bg-[#172E6E] cursor-pointer whitespace-nowrap"
+              >
+                Sign in with Google
+              </button>
+            </div>
+          )}
+
           {error && (
             <div className="p-3.5 rounded-lg bg-[#FEF2F2] dark:bg-[#2C1616] border border-[#FECACA] dark:border-[#5C2323] text-sm text-[#991B1B] dark:text-[#FECACA]">
               {error}
@@ -188,7 +207,7 @@ export function GenerateDiscoveryModal({
             </button>
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !isAuthenticated}
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] disabled:opacity-60 transition-colors cursor-pointer"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}

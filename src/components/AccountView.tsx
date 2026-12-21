@@ -99,7 +99,7 @@ export function AccountView({
       <section className="border border-[#E4E7EC] dark:border-[#262D38] bg-white dark:bg-[#161B22] rounded-xl p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-5">
           <div className="flex items-center gap-4 min-w-0">
-            {profile.photoURL ? (
+            {profile.photoURL && /^https:\/\//i.test(profile.photoURL) ? (
               <img
                 src={profile.photoURL}
                 alt={profile.displayName}

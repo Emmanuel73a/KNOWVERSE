@@ -43,6 +43,8 @@ interface DiscoveryReaderProps {
   onAddFlashcard: (discovery: Discovery) => void;
   onSelectConcept: (discovery: Discovery) => void;
   onGenerateRelated: (topicTitle: string, categoryId: Discovery['categoryId']) => void;
+  isAuthenticated: boolean;
+  onSignIn: () => Promise<void>;
 }
 
 export function DiscoveryReader({
@@ -59,6 +61,8 @@ export function DiscoveryReader({
   onAddFlashcard,
   onSelectConcept,
   onGenerateRelated,
+  isAuthenticated,
+  onSignIn,
 }: DiscoveryReaderProps) {
   const category = CATEGORY_MAP[discovery.categoryId];
   const [noteDraft, setNoteDraft] = useState(progress?.note || '');
@@ -447,7 +451,21 @@ export function DiscoveryReader({
           </div>
 
           {/* Explain It Again Output */}
-          {explainError && (
+          {!isAuthenticated && (explainError || deeperError || compareError) && (
+            <div className="p-4 rounded-xl bg-[#EFF6FF] dark:bg-[#162338] border border-[#BFDBFE] dark:border-[#294066] text-xs text-[#1E3A8A] dark:text-[#BFDBFE] flex flex-wrap items-center justify-between gap-3">
+              <span>Sign in with Google to use Explain It Again, Go Deeper, Compare, and fresh quizzes.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  onSignIn().catch(() => {});
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#1E3A8A] text-white font-medium hover:bg-[#172E6E] cursor-pointer whitespace-nowrap"
+              >
+                Sign in with Google
+              </button>
+            </div>
+          )}
+          {explainError && isAuthenticated && (
             <div className="p-4 rounded-xl bg-[#FEF2F2] dark:bg-[#2C1616] border border-[#FECACA] dark:border-[#5C2323] text-sm text-[#991B1B] dark:text-[#FECACA]">
               {explainError}
             </div>
@@ -485,7 +503,7 @@ export function DiscoveryReader({
           )}
 
           {/* Go Deeper Output */}
-          {deeperError && (
+          {deeperError && isAuthenticated && (
             <div className="p-4 rounded-xl bg-[#FEF2F2] dark:bg-[#2C1616] border border-[#FECACA] dark:border-[#5C2323] text-sm text-[#991B1B] dark:text-[#FECACA]">
               {deeperError}
             </div>
@@ -571,7 +589,7 @@ export function DiscoveryReader({
                   {compareLoading ? 'Comparing...' : 'Run comparison'}
                 </button>
               </div>
-              {compareError && (
+              {compareError && isAuthenticated && (
                 <p className="text-sm text-[#B91C1C] dark:text-[#FCA5A5]">{compareError}</p>
               )}
               {compareData && compareTarget && (

@@ -64,7 +64,7 @@ service cloud.firestore {
       && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
       && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
       && data.email is string && data.email.size() <= 200
-      && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+      && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500 && data.photoURL.matches('^https://.*')))
       && data.streakCount is int && data.streakCount >= 0 && data.streakCount <= 10000
       && data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000
       && isValidDateString(data.lastReadDate)
@@ -73,7 +73,7 @@ service cloud.firestore {
       && data.totalSaved is int && data.totalSaved >= 0 && data.totalSaved <= 100000
       && data.categoriesExploredCount is int && data.categoriesExploredCount >= 0 && data.categoriesExploredCount <= 7
       && data.preferredCategories is list && data.preferredCategories.size() <= 7
-      && (data.preferredCategories.size() == 0 || data.preferredCategories[0] is string)
+      && data.preferredCategories.hasOnly(['linguistics', 'literature', 'science', 'history', 'philosophy', 'economics', 'arts'])
       && data.dailyGoal in ['1_daily', '2_deep', '3_explorer']
       && data.theme in ['light', 'dark', 'system']
       && data.notificationEnabled is bool
@@ -191,6 +191,14 @@ service cloud.firestore {
       allow create: if isValidId(userId)
         && isOwner(userId)
         && isValidUserProfile(incoming())
+        && (incoming().email == '' || incoming().email == request.auth.token.email)
+        && incoming().streakCount == 0
+        && incoming().longestStreak == 0
+        && incoming().lastReadDate == ''
+        && incoming().totalCompleted == 0
+        && incoming().totalQuizzesPassed == 0
+        && incoming().totalSaved == 0
+        && incoming().categoriesExploredCount == 0
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId)
@@ -273,6 +281,7 @@ service cloud.firestore {
       allow create: if isValidId(discoveryId)
         && isVerifiedUser()
         && isValidDiscovery(incoming(), discoveryId)
+        && incoming().sourceType == 'ai_generated'
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidId(discoveryId)
