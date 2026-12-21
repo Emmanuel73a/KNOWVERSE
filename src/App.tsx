@@ -59,6 +59,7 @@ import { GenerateDiscoveryModal } from './components/GenerateDiscoveryModal';
 import { MyLearningView } from './components/MyLearningView';
 import { AccountView } from './components/AccountView';
 import { SettingsView } from './components/SettingsView';
+import { DashboardView } from './components/DashboardView';
 
 const GUEST_STORAGE_KEY = 'knowverse_guest_state_v1';
 
@@ -576,6 +577,8 @@ export default function App() {
   const handleSignIn = async () => {
     try {
       await signInWithGoogle();
+      setActiveDiscovery(null);
+      setView('dashboard');
       showToast('Signed in to KNOWVERSE.');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Sign-in cancelled or failed.';
@@ -592,6 +595,7 @@ export default function App() {
     setProgressMap({});
     setFlashcards([]);
     setPublishedDiscoveries([]);
+    setView((prev) => (prev === 'dashboard' ? 'home' : prev));
     showToast('Signed out.');
   };
 
@@ -708,11 +712,12 @@ export default function App() {
           {/* Zone 2: clean single-line text links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium"
+            className="hidden md:flex items-center gap-3.5 lg:gap-5 text-[13px] lg:text-sm font-medium"
           >
             {(
               [
                 { id: 'home', label: 'Home' },
+                ...(firebaseUser ? [{ id: 'dashboard' as AppView, label: 'Dashboard' }] : []),
                 { id: 'explore', label: 'Explore' },
                 { id: 'linguists-corner', label: "Linguist's Corner" },
                 { id: 'library', label: 'Library' },
@@ -878,64 +883,6 @@ export default function App() {
                   )}
                 </div>
               </div>
-            </section>
-
-            {/* Full-width Learning Rhythm Strip */}
-            <section className="grid grid-cols-2 md:grid-cols-4 border-y border-[#E4E7EC] dark:border-[#262D38] py-7 gap-6">
-              <button
-                type="button"
-                onClick={() => navigate('learning')}
-                className="text-left group cursor-pointer"
-              >
-                <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mb-1">Today’s goal</p>
-                <p className="font-serif text-2xl sm:text-3xl font-medium text-[#111827] dark:text-[#F0F2F5] tabular-nums group-hover:text-[#1E3A8A] dark:group-hover:text-[#93C5FD] transition-colors">
-                  {completedTodayCount} / {dailyGoalTarget}
-                </p>
-                <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mt-1">
-                  {completedTodayCount >= dailyGoalTarget
-                    ? 'Goal complete for today'
-                    : `${dailyGoalTarget - completedTodayCount} more to hit your goal`}
-                </p>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('learning')}
-                className="text-left group cursor-pointer"
-              >
-                <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mb-1">Learning streak</p>
-                <p className="font-serif text-2xl sm:text-3xl font-medium text-[#111827] dark:text-[#F0F2F5] tabular-nums group-hover:text-[#1E3A8A] dark:group-hover:text-[#93C5FD] transition-colors">
-                  {profile.streakCount} {profile.streakCount === 1 ? 'day' : 'days'}
-                </p>
-                <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mt-1">
-                  {profile.streakCount > 0 ? 'Keep the rhythm going' : 'Start day 1 today'}
-                </p>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('learning')}
-                className="text-left group cursor-pointer"
-              >
-                <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mb-1">Quizzes passed</p>
-                <p className="font-serif text-2xl sm:text-3xl font-medium text-[#111827] dark:text-[#F0F2F5] tabular-nums group-hover:text-[#1E3A8A] dark:group-hover:text-[#93C5FD] transition-colors">
-                  {quizzesPassedCount}
-                </p>
-                <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mt-1">
-                  {completedCount} total read
-                </p>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('saved')}
-                className="text-left group cursor-pointer"
-              >
-                <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mb-1">Saved concepts</p>
-                <p className="font-serif text-2xl sm:text-3xl font-medium text-[#111827] dark:text-[#F0F2F5] tabular-nums group-hover:text-[#1E3A8A] dark:group-hover:text-[#93C5FD] transition-colors">
-                  {bookmarks.length}
-                </p>
-                <p className="text-xs text-[#525B6B] dark:text-[#9BA3B0] mt-1">
-                  Open reading list →
-                </p>
-              </button>
             </section>
 
             {/* The Linguist's Corner Spotlight */}
@@ -1325,6 +1272,30 @@ export default function App() {
             onToggleFlashcardMastered={handleToggleFlashcardMastered}
             onExploreLibrary={() => navigate('explore')}
           />
+        ) : view === 'dashboard' ? (
+          <DashboardView
+            profile={profile}
+            isAuthenticated={Boolean(firebaseUser)}
+            todayDiscovery={todayDiscovery}
+            allDiscoveries={allDiscoveries}
+            bookmarks={bookmarks}
+            progressMap={progressMap}
+            flashcards={flashcards}
+            completedCount={completedCount}
+            completedTodayCount={completedTodayCount}
+            dailyGoalTarget={dailyGoalTarget}
+            quizzesPassedCount={quizzesPassedCount}
+            onOpenDiscovery={openDiscovery}
+            onOpenLearning={(tab = 'overview') => {
+              setActiveDiscovery(null);
+              setLearningInitialTab(tab);
+              setView('learning');
+            }}
+            onOpenExplore={() => navigate('explore')}
+            onOpenAccount={() => navigate('account')}
+            onOpenSettings={() => navigate('settings')}
+            onSignIn={handleSignIn}
+          />
         ) : view === 'account' ? (
           <AccountView
             profile={profile}
@@ -1339,6 +1310,7 @@ export default function App() {
             onSignOut={handleSignOut}
             onOpenSettings={() => navigate('settings')}
             onOpenLearning={() => navigate('learning')}
+            onOpenDashboard={() => navigate('dashboard')}
           />
         ) : (
           <SettingsView
@@ -1383,6 +1355,15 @@ export default function App() {
             >
               Saved ({bookmarks.length})
             </button>
+            {firebaseUser && (
+              <button
+                type="button"
+                onClick={() => navigate('dashboard')}
+                className="hover:text-[#111827] dark:hover:text-[#F0F2F5] transition-colors cursor-pointer"
+              >
+                Dashboard
+              </button>
+            )}
             <button
               type="button"
               onClick={() => navigate('account')}

@@ -21,6 +21,7 @@ interface AccountViewProps {
   onSignOut: () => Promise<void>;
   onOpenSettings: () => void;
   onOpenLearning: () => void;
+  onOpenDashboard: () => void;
 }
 
 export function AccountView({
@@ -34,6 +35,7 @@ export function AccountView({
   onSignOut,
   onOpenSettings,
   onOpenLearning,
+  onOpenDashboard,
 }: AccountViewProps) {
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [saving, setSaving] = useState(false);
@@ -122,14 +124,23 @@ export function AccountView({
           </div>
 
           {isAuthenticated ? (
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border border-[#D0D5DD] dark:border-[#303846] text-[#111827] dark:text-[#F0F2F5] hover:bg-[#F2F4F7] dark:hover:bg-[#1F2630] cursor-pointer whitespace-nowrap"
-            >
-              <LogOut className="w-4 h-4" />
-              Sign out
-            </button>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onOpenDashboard}
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-[#1E3A8A] text-white hover:bg-[#172E6E] cursor-pointer whitespace-nowrap"
+              >
+                Dashboard
+              </button>
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border border-[#D0D5DD] dark:border-[#303846] text-[#111827] dark:text-[#F0F2F5] hover:bg-[#F2F4F7] dark:hover:bg-[#1F2630] cursor-pointer whitespace-nowrap"
+              >
+                <LogOut className="w-4 h-4" />
+                Sign out
+              </button>
+            </div>
           ) : (
             <button
               type="button"

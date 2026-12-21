@@ -147,6 +147,7 @@ export interface ComparisonResult {
 
 export type AppView =
   | 'home'
+  | 'dashboard'
   | 'explore'
   | 'linguists-corner'
   | 'library'
