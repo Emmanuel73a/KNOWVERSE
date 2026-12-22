@@ -12,7 +12,6 @@ import {
 } from './api-core/discover.ts';
 import {
   MAX_API_BODY_BYTES,
-  RateLimiter,
   SAFE_API_HEADERS,
   SAFE_BASE_HEADERS,
   extractClientIp,
@@ -21,6 +20,13 @@ import {
   isPathInsideDir,
   redactSecrets,
 } from './api-core/security.ts';
+import {
+  buildRateLimitHeaders,
+  checkAndConsumeAll,
+  createAppRateLimiters,
+  formatRetryWait,
+  type MultiWindowRateLimiter,
+} from './api-core/rateLimit.ts';
 import { verifyFirebaseIdToken } from './api-core/firebaseAuth.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -29,11 +35,8 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
 
-// Sliding-window rate limiters (bounded memory, enforced by both IP and verified user ID)
-const apiGeneralIpLimiter = new RateLimiter({ windowMs: 60_000, maxRequests: 30, maxKeys: 5000 });
-const apiGeneralUserLimiter = new RateLimiter({ windowMs: 60_000, maxRequests: 20, maxKeys: 5000 });
-const apiGenerateUserLimiter = new RateLimiter({ windowMs: 60_000, maxRequests: 5, maxKeys: 5000 });
-const downloadLimiter = new RateLimiter({ windowMs: 60_000, maxRequests: 30, maxKeys: 5000 });
+// Shared multi-window rate limiters (burst/min + sustained/hour + daily caps)
+const rateLimiters = createAppRateLimiters(5000);
 
 // Production CSP compatible with Google Fonts, Firebase Auth/Firestore, and AI Studio iframe preview
 const PROD_CSP = [
@@ -88,8 +91,17 @@ app.use('/api', (err: unknown, _req: Request, res: Response, next: NextFunction)
   next(err);
 });
 
+function applyRateLimitHeaders(
+  res: Response,
+  headers: Record<string, string>
+): void {
+  for (const [key, value] of Object.entries(headers)) {
+    res.setHeader(key, value);
+  }
+}
+
 function guardDiscoverRequest(options: {
-  userLimiter: RateLimiter;
+  routeLimiter?: MultiWindowRateLimiter;
   requireEmailVerified?: boolean;
 }) {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -99,11 +111,12 @@ function guardDiscoverRequest(options: {
     }
 
     const clientIp = extractClientIp(req.headers, req.ip || req.socket.remoteAddress);
-    const ipCheck = apiGeneralIpLimiter.check(clientIp);
+    const ipCheck = rateLimiters.apiIp.check(clientIp);
     if (!ipCheck.allowed) {
-      res.setHeader('Retry-After', String(ipCheck.retryAfterSec));
+      applyRateLimitHeaders(res, buildRateLimitHeaders(ipCheck));
       res.status(429).json({
-        error: 'Too many requests from this network. Please wait a moment before trying again.',
+        error: `Too many requests from this network. Please wait ${formatRetryWait(ipCheck.retryAfterSec)} before trying again.`,
+        retryAfterSec: ipCheck.retryAfterSec,
       });
       return;
     }
@@ -118,35 +131,47 @@ function guardDiscoverRequest(options: {
     }
 
     const uidKey = `uid:${authResult.user.uid}`;
-    const userGeneralCheck = apiGeneralUserLimiter.check(uidKey);
-    if (!userGeneralCheck.allowed) {
-      res.setHeader('Retry-After', String(userGeneralCheck.retryAfterSec));
+    const checks: Array<{ limiter: MultiWindowRateLimiter; key: string; message: string }> = [
+      {
+        limiter: rateLimiters.aiUser,
+        key: uidKey,
+        message: 'Too many AI requests on your account.',
+      },
+    ];
+    if (options.routeLimiter) {
+      checks.push({
+        limiter: options.routeLimiter,
+        key: uidKey,
+        message: 'You have reached the discovery generation limit.',
+      });
+    }
+
+    const userCheck = checkAndConsumeAll(checks);
+    applyRateLimitHeaders(res, buildRateLimitHeaders(userCheck.decision));
+    if (!userCheck.ok) {
       res.status(429).json({
-        error: 'Too many requests on your account. Please wait a moment and try again.',
+        error: `${userCheck.message} Please wait ${formatRetryWait(userCheck.decision.retryAfterSec)} before trying again.`,
+        retryAfterSec: userCheck.decision.retryAfterSec,
       });
       return;
     }
 
-    let remaining = userGeneralCheck.remaining;
-    if (options.userLimiter !== apiGeneralUserLimiter) {
-      const routeCheck = options.userLimiter.check(uidKey);
-      if (!routeCheck.allowed) {
-        res.setHeader('Retry-After', String(routeCheck.retryAfterSec));
-        res.status(429).json({
-          error: 'Rate limit reached for this action. Please wait a moment and try again.',
-        });
-        return;
-      }
-      remaining = routeCheck.remaining;
-    }
-
-    res.setHeader('X-RateLimit-Remaining', String(remaining));
     next();
   };
 }
 
-// Health endpoint
-app.get('/api/health', (_req: Request, res: Response) => {
+// Health endpoint (lightweight IP cap)
+app.get('/api/health', (req: Request, res: Response) => {
+  const clientIp = extractClientIp(req.headers, req.ip || req.socket.remoteAddress);
+  const check = rateLimiters.healthIp.check(clientIp);
+  applyRateLimitHeaders(res, buildRateLimitHeaders(check));
+  if (!check.allowed) {
+    res.status(429).json({
+      error: `Too many health check requests. Please wait ${formatRetryWait(check.retryAfterSec)}.`,
+      retryAfterSec: check.retryAfterSec,
+    });
+    return;
+  }
   res.json({ ok: true });
 });
 app.all('/api/health', (_req: Request, res: Response) => {
@@ -157,10 +182,13 @@ app.all('/api/health', (_req: Request, res: Response) => {
 // Downloadable README.md endpoint (strictly confined static file path)
 app.get('/api/readme/download', (req: Request, res: Response) => {
   const clientIp = extractClientIp(req.headers, req.ip || req.socket.remoteAddress);
-  const check = downloadLimiter.check(clientIp);
+  const check = rateLimiters.downloadIp.check(clientIp);
+  applyRateLimitHeaders(res, buildRateLimitHeaders(check));
   if (!check.allowed) {
-    res.setHeader('Retry-After', String(check.retryAfterSec));
-    res.status(429).json({ error: 'Too many download requests. Please try again shortly.' });
+    res.status(429).json({
+      error: `Too many download requests. Please wait ${formatRetryWait(check.retryAfterSec)} before trying again.`,
+      retryAfterSec: check.retryAfterSec,
+    });
     return;
   }
 
@@ -186,27 +214,27 @@ app.all('/api/readme/download', (_req: Request, res: Response) => {
 
 const discoverRoutes: Array<{
   path: string;
-  userLimiter: RateLimiter;
+  routeLimiter?: MultiWindowRateLimiter;
   requireEmailVerified?: boolean;
   handler: (input: unknown) => Promise<{ status: number; body: Record<string, unknown> }>;
 }> = [
   {
     path: '/api/discover/generate',
-    userLimiter: apiGenerateUserLimiter,
+    routeLimiter: rateLimiters.generateUser,
     requireEmailVerified: true,
     handler: handleGenerateDiscovery,
   },
-  { path: '/api/discover/explain', userLimiter: apiGeneralUserLimiter, handler: handleExplainAgain },
-  { path: '/api/discover/deeper', userLimiter: apiGeneralUserLimiter, handler: handleGoDeeper },
-  { path: '/api/discover/compare', userLimiter: apiGeneralUserLimiter, handler: handleCompareConcepts },
-  { path: '/api/discover/quiz', userLimiter: apiGeneralUserLimiter, handler: handleGenerateQuiz },
+  { path: '/api/discover/explain', handler: handleExplainAgain },
+  { path: '/api/discover/deeper', handler: handleGoDeeper },
+  { path: '/api/discover/compare', handler: handleCompareConcepts },
+  { path: '/api/discover/quiz', handler: handleGenerateQuiz },
 ];
 
 for (const route of discoverRoutes) {
   app.post(
     route.path,
     guardDiscoverRequest({
-      userLimiter: route.userLimiter,
+      routeLimiter: route.routeLimiter,
       requireEmailVerified: route.requireEmailVerified,
     }),
     async (req: Request, res: Response) => {

@@ -9,6 +9,18 @@ import type {
   QuizQuestion,
 } from '../types';
 
+function formatClientRetryWait(retryAfterHeader: string | null): string | null {
+  if (!retryAfterHeader) return null;
+  const seconds = Number(retryAfterHeader.trim());
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
+  const rounded = Math.ceil(seconds);
+  if (rounded < 60) return `${rounded} second${rounded === 1 ? '' : 's'}`;
+  const mins = Math.ceil(rounded / 60);
+  if (mins < 60) return `${mins} minute${mins === 1 ? '' : 's'}`;
+  const hours = Math.ceil(mins / 60);
+  return `${hours} hour${hours === 1 ? '' : 's'}`;
+}
+
 async function postJson<T>(url: string, body: Record<string, unknown>): Promise<T> {
   const currentUser = auth.currentUser;
   if (!currentUser) {
@@ -31,6 +43,28 @@ async function postJson<T>(url: string, body: Record<string, unknown>): Promise<
     : null;
 
   if (!response.ok) {
+    if (response.status === 429) {
+      const waitText =
+        formatClientRetryWait(response.headers.get('retry-after')) ||
+        (payload &&
+        typeof payload === 'object' &&
+        'retryAfterSec' in payload &&
+        Number(payload.retryAfterSec) > 0
+          ? formatClientRetryWait(String(payload.retryAfterSec))
+          : null);
+      if (payload && typeof payload === 'object' && 'error' in payload && payload.error) {
+        const message = String(payload.error);
+        if (waitText && !/\b(second|minute|hour)/i.test(message)) {
+          throw new Error(`${message} Please wait ${waitText}.`);
+        }
+        throw new Error(message);
+      }
+      throw new Error(
+        waitText
+          ? `Rate limit reached. Please wait ${waitText} before trying again.`
+          : 'Rate limit reached. Please wait a moment before trying again.'
+      );
+    }
     if (payload && typeof payload === 'object' && 'error' in payload && payload.error) {
       throw new Error(String(payload.error));
     }

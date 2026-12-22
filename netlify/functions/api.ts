@@ -9,7 +9,6 @@ import {
 } from '../../api-core/discover.ts';
 import {
   MAX_API_BODY_BYTES,
-  RateLimiter,
   SAFE_API_HEADERS,
   extractClientIp,
   getHeaderValue,
@@ -17,6 +16,13 @@ import {
   isPlainObject,
   sanitizePlainObject,
 } from '../../api-core/security.ts';
+import {
+  buildRateLimitHeaders,
+  checkAndConsumeAll,
+  createAppRateLimiters,
+  formatRetryWait,
+  type MultiWindowRateLimiter,
+} from '../../api-core/rateLimit.ts';
 import { verifyFirebaseIdToken } from '../../api-core/firebaseAuth.ts';
 
 interface NetlifyEvent {
@@ -34,10 +40,7 @@ interface NetlifyResponse {
   body: string;
 }
 
-const apiGeneralIpLimiter = new RateLimiter({ windowMs: 60_000, maxRequests: 30, maxKeys: 2000 });
-const apiGeneralUserLimiter = new RateLimiter({ windowMs: 60_000, maxRequests: 20, maxKeys: 2000 });
-const apiGenerateUserLimiter = new RateLimiter({ windowMs: 60_000, maxRequests: 5, maxKeys: 2000 });
-const downloadLimiter = new RateLimiter({ windowMs: 60_000, maxRequests: 30, maxKeys: 2000 });
+const rateLimiters = createAppRateLimiters(2000);
 
 const JSON_HEADERS: Record<string, string> = {
   ...SAFE_API_HEADERS,
@@ -109,20 +112,20 @@ function parseBodyStrict(event: NetlifyEvent): ParseResult {
 const DISCOVER_ROUTES: Record<
   string,
   {
-    userLimiter: RateLimiter;
+    routeLimiter?: MultiWindowRateLimiter;
     requireEmailVerified?: boolean;
     handler: (input: unknown) => Promise<{ status: number; body: Record<string, unknown> }>;
   }
 > = {
   '/discover/generate': {
-    userLimiter: apiGenerateUserLimiter,
+    routeLimiter: rateLimiters.generateUser,
     requireEmailVerified: true,
     handler: handleGenerateDiscovery,
   },
-  '/discover/explain': { userLimiter: apiGeneralUserLimiter, handler: handleExplainAgain },
-  '/discover/deeper': { userLimiter: apiGeneralUserLimiter, handler: handleGoDeeper },
-  '/discover/compare': { userLimiter: apiGeneralUserLimiter, handler: handleCompareConcepts },
-  '/discover/quiz': { userLimiter: apiGeneralUserLimiter, handler: handleGenerateQuiz },
+  '/discover/explain': { handler: handleExplainAgain },
+  '/discover/deeper': { handler: handleGoDeeper },
+  '/discover/compare': { handler: handleCompareConcepts },
+  '/discover/quiz': { handler: handleGenerateQuiz },
 };
 
 export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
@@ -146,7 +149,20 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
     if (method !== 'GET') {
       return jsonResponse(405, { error: 'Method not allowed.' }, { Allow: 'GET' });
     }
-    return jsonResponse(200, { ok: true });
+    const clientIp = extractClientIp(headers);
+    const check = rateLimiters.healthIp.check(clientIp);
+    const rlHeaders = buildRateLimitHeaders(check);
+    if (!check.allowed) {
+      return jsonResponse(
+        429,
+        {
+          error: `Too many health check requests. Please wait ${formatRetryWait(check.retryAfterSec)}.`,
+          retryAfterSec: check.retryAfterSec,
+        },
+        rlHeaders
+      );
+    }
+    return jsonResponse(200, { ok: true }, rlHeaders);
   }
 
   if (route === '/readme/download') {
@@ -154,12 +170,16 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
       return jsonResponse(405, { error: 'Method not allowed.' }, { Allow: 'GET' });
     }
     const clientIp = extractClientIp(headers);
-    const check = downloadLimiter.check(clientIp);
+    const check = rateLimiters.downloadIp.check(clientIp);
+    const rlHeaders = buildRateLimitHeaders(check);
     if (!check.allowed) {
       return jsonResponse(
         429,
-        { error: 'Too many download requests. Please try again shortly.' },
-        { 'Retry-After': String(check.retryAfterSec) }
+        {
+          error: `Too many download requests. Please wait ${formatRetryWait(check.retryAfterSec)} before trying again.`,
+          retryAfterSec: check.retryAfterSec,
+        },
+        rlHeaders
       );
     }
 
@@ -169,12 +189,13 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
     ];
     const readmePath = candidates.find((p) => fs.existsSync(p) && fs.statSync(p).isFile());
     if (!readmePath) {
-      return jsonResponse(404, { error: 'README.md not found.' });
+      return jsonResponse(404, { error: 'README.md not found.' }, rlHeaders);
     }
     return {
       statusCode: 200,
       headers: {
         ...SAFE_API_HEADERS,
+        ...rlHeaders,
         'Content-Type': 'text/markdown; charset=utf-8',
         'Content-Disposition': 'attachment; filename="README.md"',
         'Content-Security-Policy': 'sandbox',
@@ -193,12 +214,15 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
     }
 
     const clientIp = extractClientIp(headers);
-    const ipCheck = apiGeneralIpLimiter.check(clientIp);
+    const ipCheck = rateLimiters.apiIp.check(clientIp);
     if (!ipCheck.allowed) {
       return jsonResponse(
         429,
-        { error: 'Too many requests from this network. Please wait a moment before trying again.' },
-        { 'Retry-After': String(ipCheck.retryAfterSec) }
+        {
+          error: `Too many requests from this network. Please wait ${formatRetryWait(ipCheck.retryAfterSec)} before trying again.`,
+          retryAfterSec: ipCheck.retryAfterSec,
+        },
+        buildRateLimitHeaders(ipCheck)
       );
     }
 
@@ -212,37 +236,41 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
     }
 
     const uidKey = `uid:${authResult.user.uid}`;
-    const userGeneralCheck = apiGeneralUserLimiter.check(uidKey);
-    if (!userGeneralCheck.allowed) {
-      return jsonResponse(
-        429,
-        { error: 'Too many requests on your account. Please wait a moment and try again.' },
-        { 'Retry-After': String(userGeneralCheck.retryAfterSec) }
-      );
+    const checks: Array<{ limiter: MultiWindowRateLimiter; key: string; message: string }> = [
+      {
+        limiter: rateLimiters.aiUser,
+        key: uidKey,
+        message: 'Too many AI requests on your account.',
+      },
+    ];
+    if (routeConfig.routeLimiter) {
+      checks.push({
+        limiter: routeConfig.routeLimiter,
+        key: uidKey,
+        message: 'You have reached the discovery generation limit.',
+      });
     }
 
-    let remaining = userGeneralCheck.remaining;
-    if (routeConfig.userLimiter !== apiGeneralUserLimiter) {
-      const routeCheck = routeConfig.userLimiter.check(uidKey);
-      if (!routeCheck.allowed) {
-        return jsonResponse(
-          429,
-          { error: 'Rate limit reached for this action. Please wait a moment and try again.' },
-          { 'Retry-After': String(routeCheck.retryAfterSec) }
-        );
-      }
-      remaining = routeCheck.remaining;
+    const userCheck = checkAndConsumeAll(checks);
+    const rlHeaders = buildRateLimitHeaders(userCheck.decision);
+    if (!userCheck.ok) {
+      return jsonResponse(
+        429,
+        {
+          error: `${userCheck.message} Please wait ${formatRetryWait(userCheck.decision.retryAfterSec)} before trying again.`,
+          retryAfterSec: userCheck.decision.retryAfterSec,
+        },
+        rlHeaders
+      );
     }
 
     const parsed = parseBodyStrict(event);
     if (!parsed.ok) {
-      return jsonResponse(parsed.status, { error: parsed.error });
+      return jsonResponse(parsed.status, { error: parsed.error }, rlHeaders);
     }
 
     const result = await routeConfig.handler(parsed.data);
-    return jsonResponse(result.status, result.body, {
-      'X-RateLimit-Remaining': String(remaining),
-    });
+    return jsonResponse(result.status, result.body, rlHeaders);
   }
 
   return jsonResponse(404, { error: `API route not found: ${method} /api${route}` });

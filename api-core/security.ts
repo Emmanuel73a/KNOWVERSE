@@ -68,6 +68,14 @@ export function cleanStringArray(
   return result;
 }
 
+export interface RateLimitDecision {
+  allowed: boolean;
+  retryAfterSec: number;
+  remaining: number;
+  limit: number;
+  resetEpochSec: number;
+}
+
 /**
  * Bounded sliding-window in-memory rate limiter.
  * Tracks at most `maxKeys` distinct buckets and prunes expired entries so
@@ -86,34 +94,67 @@ export class RateLimiter {
     this.maxKeys = options.maxKeys ?? 5000;
   }
 
-  check(rawKey: string): { allowed: boolean; retryAfterSec: number; remaining: number } {
-    const now = Date.now();
-    const key = (rawKey || 'unknown').slice(0, 128);
-    this.checksSincePrune += 1;
+  private normalizeKey(rawKey: string): string {
+    return (rawKey || 'unknown').slice(0, 128);
+  }
 
+  private getActiveTimestamps(key: string, now: number): number[] {
+    const cutoff = now - this.windowMs;
+    return (this.buckets.get(key) || []).filter((ts) => ts > cutoff);
+  }
+
+  private maybePrune(now: number): void {
+    this.checksSincePrune += 1;
     if (this.checksSincePrune >= 200 || this.buckets.size > this.maxKeys) {
       this.prune(now);
       this.checksSincePrune = 0;
     }
+  }
 
-    const cutoff = now - this.windowMs;
-    const existing = (this.buckets.get(key) || []).filter((ts) => ts > cutoff);
+  /**
+   * Checks whether `rawKey` is currently within its quota without recording a hit.
+   */
+  peek(rawKey: string, now = Date.now()): RateLimitDecision {
+    const key = this.normalizeKey(rawKey);
+    const active = this.getActiveTimestamps(key, now);
 
-    if (existing.length >= this.maxRequests) {
-      this.buckets.set(key, existing);
-      const retryAfterMs = Math.max(1000, this.windowMs - (now - existing[0]));
+    if (active.length >= this.maxRequests) {
+      const oldest = active[0];
+      const retryAfterMs = Math.max(1000, this.windowMs - (now - oldest));
+      const retryAfterSec = Math.ceil(retryAfterMs / 1000);
       return {
         allowed: false,
-        retryAfterSec: Math.ceil(retryAfterMs / 1000),
+        retryAfterSec,
         remaining: 0,
+        limit: this.maxRequests,
+        resetEpochSec: Math.ceil((oldest + this.windowMs) / 1000),
       };
     }
 
-    existing.push(now);
+    const oldest = active[0] ?? now;
+    return {
+      allowed: true,
+      retryAfterSec: 0,
+      remaining: Math.max(0, this.maxRequests - active.length),
+      limit: this.maxRequests,
+      resetEpochSec: Math.ceil((oldest + this.windowMs) / 1000),
+    };
+  }
+
+  /**
+   * Records a hit for `rawKey` and returns the updated decision.
+   */
+  record(rawKey: string, now = Date.now()): RateLimitDecision {
+    const key = this.normalizeKey(rawKey);
+    this.maybePrune(now);
+
+    const active = this.getActiveTimestamps(key, now);
+    active.push(now);
+
     if (this.buckets.has(key)) {
       this.buckets.delete(key);
     }
-    this.buckets.set(key, existing);
+    this.buckets.set(key, active);
 
     // Hard cap protection if still over maxKeys with all active entries
     while (this.buckets.size > this.maxKeys) {
@@ -122,11 +163,27 @@ export class RateLimiter {
       this.buckets.delete(oldestKey);
     }
 
+    const oldest = active[0] ?? now;
     return {
       allowed: true,
       retryAfterSec: 0,
-      remaining: Math.max(0, this.maxRequests - existing.length),
+      remaining: Math.max(0, this.maxRequests - active.length),
+      limit: this.maxRequests,
+      resetEpochSec: Math.ceil((oldest + this.windowMs) / 1000),
     };
+  }
+
+  check(rawKey: string): RateLimitDecision {
+    const now = Date.now();
+    this.maybePrune(now);
+    const key = this.normalizeKey(rawKey);
+    const decision = this.peek(key, now);
+    if (!decision.allowed) {
+      const active = this.getActiveTimestamps(key, now);
+      if (active.length > 0) this.buckets.set(key, active);
+      return decision;
+    }
+    return this.record(key, now);
   }
 
   private prune(now: number): void {
