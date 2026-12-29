@@ -425,7 +425,7 @@ export async function fetchPublishedDiscoveries(): Promise<Discovery[]> {
     const q = query(
       collection(db, 'discoveries'),
       where('sourceType', 'in', ['curated', 'ai_generated']),
-      limit(60)
+      limit(100)
     );
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as Discovery);
@@ -434,42 +434,121 @@ export async function fetchPublishedDiscoveries(): Promise<Discovery[]> {
   }
 }
 
-export async function publishDiscoveryDoc(uid: string, discovery: Discovery): Promise<Discovery> {
-  const id = sanitizeId(discovery.id);
-  const path = `discoveries/${id}`;
+export async function fetchDiscoveryById(discoveryId: string): Promise<Discovery | null> {
+  const id = sanitizeId(discoveryId);
+  try {
+    const snap = await getDoc(doc(db, 'discoveries', id));
+    if (!snap.exists()) return null;
+    return snap.data() as Discovery;
+  } catch {
+    return null;
+  }
+}
+
+function buildDiscoveryPayload(uid: string, discovery: Discovery, id: string): Record<string, unknown> {
+  const safeExamples = Array.isArray(discovery.examples)
+    ? discovery.examples
+        .filter(
+          (item) =>
+            item &&
+            typeof item.title === 'string' &&
+            typeof item.detail === 'string' &&
+            item.title.trim().length > 0 &&
+            item.detail.trim().length > 0
+        )
+        .slice(0, 4)
+        .map((item) => ({
+          title: item.title.trim().slice(0, 120),
+          detail: item.detail.trim().slice(0, 700),
+        }))
+    : [];
+
+  // Firestore rules enforce minLength >= 10 on several narrative fields; ensure fallback strings satisfy schema safely
+  const safeNarrative = (raw: string | undefined, fallback: string, maxLen: number): string => {
+    const cleaned = (raw || '').trim();
+    return (cleaned.length >= 10 ? cleaned : fallback).slice(0, maxLen);
+  };
+
   const payload: Record<string, unknown> = {
     id,
     title: discovery.title.slice(0, 180),
     categoryId: discovery.categoryId,
-    subcategory: discovery.subcategory.slice(0, 120),
+    subcategory: (discovery.subcategory || 'General Knowledge').slice(0, 120),
     isLinguistCorner: Boolean(discovery.isLinguistCorner),
     difficulty: discovery.difficulty,
     readTimeMinutes: Math.max(1, Math.min(30, Math.round(discovery.readTimeMinutes || 4))),
     publishedDate: discovery.publishedDate.slice(0, 10),
-    concept: discovery.concept.slice(0, 1000),
-    deepExplanation: discovery.deepExplanation.slice(0, 6000),
-    interestingExample: discovery.interestingExample.slice(0, 2500),
-    realWorldApplication: discovery.realWorldApplication.slice(0, 2500),
-    didYouKnow: discovery.didYouKnow.slice(0, 1200),
-    whyItMatters: discovery.whyItMatters.slice(0, 1800),
+    concept: safeNarrative(discovery.concept, discovery.title, 1000),
+    deepExplanation: safeNarrative(
+      discovery.deepExplanation,
+      discovery.concept || discovery.title,
+      6000
+    ),
+    interestingExample: safeNarrative(
+      discovery.interestingExample,
+      safeExamples[0]?.detail || discovery.concept || discovery.title,
+      2500
+    ),
+    realWorldApplication: safeNarrative(
+      discovery.realWorldApplication,
+      safeExamples[1]?.detail || discovery.whyItMatters || discovery.concept,
+      2500
+    ),
+    didYouKnow: safeNarrative(discovery.didYouKnow, discovery.concept, 1200),
+    whyItMatters: safeNarrative(discovery.whyItMatters, discovery.concept, 1800),
     epistemicNote: (discovery.epistemicNote || 'Verified knowledge entry.').slice(0, 600),
-    questions: discovery.questions.slice(0, 5),
-    furtherExploration: discovery.furtherExploration.slice(0, 8),
-    references: discovery.references.slice(0, 8),
+    questions: Array.isArray(discovery.questions) ? discovery.questions.slice(0, 5) : [],
+    furtherExploration: Array.isArray(discovery.furtherExploration)
+      ? discovery.furtherExploration.slice(0, 8)
+      : [],
+    references: Array.isArray(discovery.references) ? discovery.references.slice(0, 8) : [],
     authorUid: uid,
     sourceType: 'ai_generated',
     createdAt: serverTimestamp(),
   };
+  if (safeExamples.length > 0) {
+    payload.examples = safeExamples;
+  }
   if (discovery.pronunciation) {
     payload.pronunciation = discovery.pronunciation.slice(0, 120);
   }
   if (discovery.etymology) {
     payload.etymology = discovery.etymology.slice(0, 400);
   }
+  return payload;
+}
+
+export async function publishDiscoveryDoc(uid: string, discovery: Discovery): Promise<Discovery> {
+  const id = sanitizeId(discovery.id);
+  const path = `discoveries/${id}`;
+  const payload = buildDiscoveryPayload(uid, discovery, id);
   try {
     await setDoc(doc(db, 'discoveries', id), payload);
     return { ...discovery, id, authorUid: uid, sourceType: 'ai_generated' };
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function publishDailyDiscoveryDoc(
+  uid: string,
+  discovery: Discovery
+): Promise<Discovery> {
+  const id = sanitizeId(discovery.id);
+  const payload = buildDiscoveryPayload(uid, discovery, id);
+  try {
+    // Check first so we don't trigger a redundant write/permission error if another user archived today
+    const existing = await getDoc(doc(db, 'discoveries', id));
+    if (existing.exists()) {
+      return existing.data() as Discovery;
+    }
+    await setDoc(doc(db, 'discoveries', id), payload);
+    return { ...discovery, id, authorUid: uid, sourceType: 'ai_generated' };
+  } catch (error) {
+    // Race condition: another user created today's immutable doc at the same instant
+    const existing = await fetchDiscoveryById(id);
+    if (existing) return existing;
+    console.warn('Could not archive daily discovery to Firestore:', error);
+    return discovery;
   }
 }

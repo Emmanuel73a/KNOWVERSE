@@ -18,11 +18,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'Semantic satiation is the temporary psychological phenomenon in which repeating a word or phrase continuously causes it to lose its perceived meaning, reducing it briefly to an unfamiliar sequence of raw sounds or letters.',
     deepExplanation:
-      'When you read or pronounce a familiar word such as “door” or “bowl” once, neural pathways linking the word’s acoustic or visual form (its signifier) to its stored conceptual meaning (its signified) fire rapidly and effortlessly. Psycholinguists observe that rapid, uninterrupted repetition drives these lexical-semantic circuits into brief reactive inhibition—a form of neural fatigue akin to staring at a single bright colour until your eyes adapt.\n\nAlthough the motor programme for speaking remains intact, the semantic relay slows. Research by Leon Jakobovits James (who coined the term in his 1962 McGill doctoral dissertation) demonstrated that speakers temporarily rate repeatedly spoken words as less emotionally intense and less semantically connected to closely related concepts.\n\nCrucially, semantic satiation does not erase vocabulary; within seconds of pausing or shifting context, the link snaps back into full clarity. The effect provides a rare conscious glimpse into the invisible boundary between phonology (sound) and semantics (meaning)—showing that meaning is not embedded inside ink or sound waves, but dynamically reconstructed by the mind.',
+      'Normally, when you hear or read a familiar word like “door”, your brain connects the sound straight to the picture of a door in a split second. You never stop to think about the letters or sounds—you just grab the meaning.\n\nWhen you repeat that same word over and over without pausing, the part of your brain that turns the sound into a meaning gets briefly tired. It works a lot like staring at a bright light for too long: your eyes keep working, but the image starts to look washed out. You can still move your mouth and say “door” perfectly (the sound side, called phonology), yet the connection to what it means (semantics) fades for a few seconds.\n\nPsychologist Leon Jakobovits James named this “semantic satiation” in 1962 after noticing that people rated repeated words as feeling weaker and less meaningful. Thankfully, nothing is forgotten—stop for a moment, think about something else, and the word instantly makes sense again.',
     interestingExample:
       'Say the word “road” aloud steadily thirty times in fifteen seconds. By the twentieth repetition, “road” stops evoking asphalt, journeys, or traffic; it abruptly feels like a strange clipped syllable—/roʊd/—as though you were hearing a word from an unfamiliar language. Editors and proofreaders experience the visual twin of this phenomenon when staring too long at correctly spelled words like “awkward” or “their” and suddenly doubting their spelling.',
     realWorldApplication:
       'Understanding semantic satiation helps writers, teachers, and brand strategists notice why relentless repetition weakens clarity. In journalism and corporate communication, overused buzzwords (“innovative”, “synergy”, “resilient”) undergo a slow cultural cousin of satiation, losing emotional precision. Speech researchers also study satiation as a gentle tool for reducing conditioned anxiety around certain stuttering triggers or intrusive words, though its clinical efficacy remains an active research area.',
+    examples: [
+      {
+        title: 'Saying “road” thirty times',
+        detail: 'Repeat “road” aloud for fifteen seconds. By the twentieth time, it stops making you picture streets or cars and suddenly feels like a strange little sound.',
+      },
+      {
+        title: 'Staring at a spelling while proofreading',
+        detail: 'If you stare at a simple word like “their” or “awkward” for too long while editing, the letters can briefly look wrong or completely foreign.',
+      },
+      {
+        title: 'Overused office buzzwords',
+        detail: 'Words like “innovative”, “game-changer”, and “synergy” get repeated so often in ads and speeches that listeners stop feeling their actual meaning.',
+      },
+      {
+        title: 'Signing your own name repeatedly',
+        detail: 'Write your own name twenty times down a sheet of paper. Halfway through, even the most familiar letters on earth start looking odd and unfamiliar.',
+      },
+    ],
     didYouKnow:
       'In 1907, psychologist Margaret Floy Washburn and M. F. Severance first documented this visual illusion under the poetic phrase “loss of associative power” after asking participants to stare continuously at printed words for up to three minutes—often until the word appeared bizarrely foreign.',
     whyItMatters:
@@ -88,11 +106,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'An auto-antonym—also called a contronym or Janus word—is a single word with two established meanings that directly contradict each other depending on context.',
     deepExplanation:
-      'Human languages generally avoid ambiguity, yet English happily retains dozens of words that pull in opposite semantic directions. Lexicographers trace these “Janus words” (named after the two-faced Roman god of doorways) to three primary linguistic engines: diverging etymological roots that happened to collide in spelling, metaphorical drift pulling one root into opposing frames, and historical irony or euphemism.\n\nBecause the two senses are incompatible in isolation, listeners rely entirely on pragmatics, syntactic position, and collocation to disambiguate them instantaneously. In “the committee sanctioned the programme”, context usually signals approval; in “the federation sanctioned the team”, context signals punishment. Remarkably, speakers rarely pause to notice this contradiction because discourse context acts as an effortless semantic compass.',
+      'You might expect every word to have one clear job, so it can feel bizarre that a single word can mean two exact opposites. People often call these “Janus words” after Janus, the Roman god drawn with two faces looking in opposite directions.\n\nThey usually happen in one of two simple ways. Sometimes two completely different old words slowly changed their spelling until they looked identical (that is what happened with “cleave”). Other times, one word stretched into opposite situations over the years—for example, “sanction” can mean both giving official permission and giving a penalty.\n\nIn real life, you almost never get confused because the rest of the sentence gives the answer away. In “the board sanctioned the plan”, you hear approval. In “the league sanctioned the player”, you hear punishment. Your brain checks the clue words around it automatically.',
     interestingExample:
       'Consider “dust”: to dust a bookshelf means to remove fine powder from it, yet to dust a cake with icing sugar means to add fine powder to it. Similarly, “cleave” can mean either to split violently apart or to cling closely together—a clash born when two distinct Old English verbs (clēofan and clifian) merged in spelling over centuries.',
     realWorldApplication:
       'Legal drafting, diplomacy, and journalism demand vigilance around contronyms. Using “oversight” (either careful supervision or an accidental omission) or “tabling a motion” (in British and Ghanaian parliamentary English, bringing a matter forward for debate; in American English, shelving it indefinitely) has caused genuine misunderstandings in international meetings.',
+    examples: [
+      {
+        title: 'Dust',
+        detail: 'To “dust” a shelf means to wipe dust off it, while to “dust” a cake with sugar means to sprinkle fine powder onto it.',
+      },
+      {
+        title: 'Sanction',
+        detail: 'If a committee “sanctions” an event, it officially approves it. If a sports league “sanctions” a player, it punishes them.',
+      },
+      {
+        title: 'Cleave',
+        detail: 'Two old English words merged into the same spelling, so “cleave” means both to split violently apart and to stick tightly together.',
+      },
+      {
+        title: 'Table a motion',
+        detail: 'In Ghanaian and British meetings, to “table” a proposal puts it on the agenda to discuss right now. In American English, it shelves the topic for later.',
+      },
+    ],
     didYouKnow:
       'The word “table” is a cross-dialectal contronym: in Accra or London, to “table a proposal” puts it on the agenda for discussion right now; in Washington, it typically sets the proposal aside.',
     whyItMatters:
@@ -157,11 +193,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'An eggcorn is an idiosyncratic substitution of a word or phrase for one that sounds similar and creates a plausible, coherent alternative meaning in the speaker’s mind.',
     deepExplanation:
-      'People often confuse eggcorns with malapropisms or mondegreens, yet linguists draw an illuminating distinction. A malapropism replaces a word with a funny sound-alike that makes literal nonsense (calling a pinnacle a “pineapple”). A mondegreen is a misheard lyric or spoken phrase. An eggcorn, by contrast, is a piece of intuitive folk reasoning: when speakers encounter an opaque or archaic word, the brain quietly reconstructs it into something semantically transparent.\n\nIf you have never seen “acorn” written down, “eggcorn” makes astonishing sense: the nut resembles a tiny egg inside a wooden cup. That creative logic—turning obscure morphology into familiar logic—is how languages evolve organically over centuries.',
+      'An eggcorn happens when someone hears an unfamiliar word or phrase, swaps it for words that sound almost the same, and ends up with a version that actually makes logical sense.\n\nThat is what separates it from a simple funny mix-up (a malapropism), where the wrong word makes no sense at all—like calling a high point a “pineapple” instead of a “pinnacle”. With an eggcorn, your brain is genuinely trying to figure out what the phrase means. If you had only ever heard the word “acorn” spoken aloud, hearing “eggcorn” makes total sense: an acorn really does look like a tiny egg sitting inside a cup.\n\nLinguist Geoffrey Pullum gave these clever swaps the name “eggcorns” in 2003. They show that people do not just memorize sounds blindly—we constantly reshape weird, old words into ideas we already recognize.',
     interestingExample:
       'Saying “for all intensive purposes” instead of “for all intents and purposes”, “old-timers’ disease” for “Alzheimer’s disease”, or “damp squid” instead of “damp squib” (a damp firework). In each case, the speaker’s replacement constructs an imaginative, logically defensible image.',
     realWorldApplication:
       'Studying eggcorns trains teachers and editors to distinguish between careless errors and intelligent pattern-making. In fact, many standard English words today started as historical eggcorns or folk etymologies: “sparrowgrass” briefly rivalled “asparagus”, and “chaise lounge” reshaped the French chaise longue (“long chair”) to fit English comfort.',
+    examples: [
+      {
+        title: '“Eggcorn” for acorn',
+        detail: 'If you have never seen “acorn” written down, “eggcorn” sounds completely reasonable because the nut looks like a tiny egg sitting inside a cup.',
+      },
+      {
+        title: '“For all intensive purposes”',
+        detail: 'The real phrase is “for all intents and purposes”, yet listeners reshape it to sound like “purposes that are very intense”.',
+      },
+      {
+        title: '“Old-timers’ disease”',
+        detail: 'Many people mishear “Alzheimer’s disease” as “old-timers’ disease” because it commonly affects older adults.',
+      },
+      {
+        title: '“Damp squid” for damp squib',
+        detail: 'A “squib” is an old word for a small firework. Since few people use it today, they swap in “squid”—which makes sense because squids live in water.',
+      },
+    ],
     didYouKnow:
       'The common English word “crayfish” has nothing to do with fish—it evolved by folk reshaping from the Old French crevisse (related to “crab”), making it a centuries-old eggcorn that became completely standard.',
     whyItMatters:
@@ -227,11 +281,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'A capitonym is a word whose meaning—and often pronunciation—changes completely when its initial letter is capitalised.',
     deepExplanation:
-      'Most readers assume capitalisation merely marks proper nouns or the start of a sentence. Capitonyms expose how orthography can carry decisive lexical weight. Because many eponyms (words named after people or places) enter English as everyday verbs or nouns while retaining their original proper noun form, capitalising a single letter switches between entirely separate mental entries.\n\nNotice how pronunciation shifts frequently accompany the visual change. English encodes subtle historical origins inside letter case: the capitalised form remembers the proper name, while the lowercase form reflects phonetic domestication into common speech.',
+      'Most of the time, a capital letter just tells you a sentence is starting or a name is coming up. With a capitonym, changing just that first letter turns a word into something totally different—and sometimes even changes how you say it out loud.\n\nThis usually happens when a word named after a real place, month, or person also becomes an everyday word. In writing, the capital letter keeps the original name alive (“Polish” for someone from Poland), while the lowercase version handles the everyday meaning (“polish” for shining your shoes).\n\nBecause of this, capitonyms can be tricky at the very start of a sentence, where every word gets a capital letter anyway. That means readers have to look at the rest of the sentence to tell which meaning is intended.',
     interestingExample:
       'Compare “polish” (/ˈpɒlɪʃ/, to make smooth and shiny) with “Polish” (/ˈpoʊlɪʃ/, relating to Poland). Or consider “march” (steady walking) versus “March” (the month named for the Roman god Mars), “august” (respected and impressive) versus “August” (the month), and “job” (a task) versus “Job” (/dʒoʊb/, the biblical figure).',
     realWorldApplication:
       'Capitonyms pose a classic challenge at the very start of sentences—where typography forces a capital letter regardless of meaning—and for natural-language processing systems, automated spellcheckers, and legal contracts where precision matters.',
+    examples: [
+      {
+        title: 'polish vs. Polish',
+        detail: 'Lowercase “polish” means to shine something, while capitalised “Polish” refers to Poland—and the first vowel changes completely when spoken.',
+      },
+      {
+        title: 'march vs. March',
+        detail: 'Lowercase “march” is walking in steady step, whereas capitalised “March” is the third month of the year, named after the Roman god Mars.',
+      },
+      {
+        title: 'august vs. August',
+        detail: 'Lowercase “august” describes someone deeply respected and grand, while “August” is the eighth month of the calendar.',
+      },
+      {
+        title: 'job vs. Job',
+        detail: 'Lowercase “job” means work or a task. Capitalised “Job” is the biblical figure—and it is pronounced with a long “o” sound, like “jobe”.',
+      },
+    ],
     didYouKnow:
       'The word “lima” (/ˈlaɪmə/) refers to a bean only in lowercase, whereas “Lima” (/ˈliːmə/) is the capital city of Peru—showing how a single shift in letter case transforms both meaning and vowel pronunciation.',
     whyItMatters:
@@ -295,11 +367,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'A garden-path sentence is a grammatically correct sentence that initially lures a reader into an incorrect syntactic parse, forcing an abrupt mental backtrack once the final words arrive.',
     deepExplanation:
-      'Unlike software parsers that wait until the full stop before analysing structure, the human brain reads incrementally—assigning grammatical roles word by word in milliseconds. Psycholinguists such as Thomas Bever (1970) discovered that our parser favours the simplest, most frequent local interpretation (a heuristic known as “Minimal Attachment”).\n\nGarden-path sentences exploit that speed. Early words fit smoothly into an expected subject-verb-object blueprint, until a final verb crashes against our prediction. In that instant of friction, working memory halts, re-reads, and reclassifies an earlier noun as a verb or vice versa—revealing the brain’s silent syntactic machinery in real time.',
+      'Your brain does not wait until the period at the end of a sentence to figure out what it means. It reads incrementally—piece by piece, guessing how each new word fits into the sentence as you go.\n\nUsually that shortcut works brilliantly and keeps reading fast. A garden-path sentence is one that tricks that shortcut. The first few words steer your brain down the most obvious path, so you assume one meaning—and then the very last word stops you in your tracks because it does not fit your guess.\n\nWhen that happens, you have to jump back to the start, re-read the sentence, and give one of the earlier words a different role. It feels like a small mental stumble, even though the sentence is completely grammatically correct.',
     interestingExample:
       'Read slowly: “The horse raced past the barn fell.” Almost everyone stumbles on “fell”. Our brain assumes “raced” is the main past-tense verb—when in fact it is a reduced relative clause: “The horse [that was] raced past the barn fell.” Another classic: “The complex houses married and single soldiers and their families.” Here “complex” is a noun, “houses” is the verb, and “married” is an adjective.',
     realWorldApplication:
       'Technical writers, legal scholars, and UX copywriters routinely eliminate unintentional garden paths by adding optional markers like “that”, commas, or clearer word order. What feels like “wordiness” (writing “The report that the auditor reviewed arrived”) actually spares the reader costly cognitive backtracking.',
+    examples: [
+      {
+        title: '“The horse raced past the barn fell.”',
+        detail: 'You assume “raced” is what the horse did—until “fell” hits. It really means: “The horse [that was] raced past the barn fell.”',
+      },
+      {
+        title: '“The old man the boat.”',
+        detail: 'At first glance you picture an elderly man and a boat. Actually, “the old” means older people, and “man” is the verb meaning to operate it.',
+      },
+      {
+        title: '“The complex houses married and single soldiers.”',
+        detail: 'Your eye tries to read “complex houses” as buildings—when “complex” is the building, and “houses” is the verb meaning it accommodates them.',
+      },
+      {
+        title: '“Fat people eat accumulates.”',
+        detail: 'It starts off sounding like an insult, until “accumulates” tells you it actually means: “The fat [that] people eat builds up.”',
+      },
+    ],
     didYouKnow:
       'Eye-tracking studies confirm that when readers hit the disambiguating word of a garden-path sentence, pupil size measurably dilates and gaze jumps sharply backwards to the exact word where the syntax forked.',
     whyItMatters:
@@ -364,11 +454,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'Heteronyms are pairs of words that share identical spelling yet differ in both pronunciation and meaning.',
     deepExplanation:
-      'Because English borrows from Old English, Old Norse, Norman French, Latin, and Greek without regularly reforming its spelling, a single orthographic string can hide two distinct phonetic lives. A major subset of heteronyms displays what linguists call “initial-stress-derived nouns”: two-syllable words where stressing the first syllable yields a noun or adjective (REcord, PREsent, OBject, CONduct), while stressing the second syllable turns the exact same spelling into a verb (reCORD, preSENT, obJECT, conDUCT).',
+      'English borrowed words from many different languages over the centuries, which is why its spelling can be full of surprises. With heteronyms, two completely different words happen to be spelled the exact same way—you only know which sound to use once you see the sentence around them.\n\nThere is one super helpful pattern you hear every single day. For many two-syllable words, pushing your voice harder on the first syllable turns the word into a thing (a noun), while pushing on the second syllable turns it into an action (a verb). For example: you sign a CONtract (noun), or your muscles conTRACT (verb); you give a PREsent, or you preSENT an idea.',
     interestingExample:
       'Consider: “The bandage was wound (/waʊnd/) tightly around the wound (/wuːnd/).” Or “After a number (/ˈnʌmbər/) of injections, the jaw felt number (/ˈnʌmər/).” Without phonetic context, spelling leaves these words indistinguishable.',
     realWorldApplication:
       'Text-to-speech engines, screen readers, and automated news broadcasters rely on contextual machine-learning models to resolve heteronyms accurately—otherwise a financial report might misread “bass” (/beɪs/) as a fish (/bæs/). Speakers of English across Ghana, Britain, and North America also navigate heteronyms carefully when mastering formal elocution and broadcast journalism.',
+    examples: [
+      {
+        title: 'wound vs. wound',
+        detail: '“The bandage was wound (rhymes with sound) tightly around the wound (rhymes with spoon).” Same letters, totally different sounds.',
+      },
+      {
+        title: 'lead vs. lead',
+        detail: 'You can “lead” (rhymes with feed) a team to victory, or hold a heavy piece of “lead” (rhymes with bed) metal.',
+      },
+      {
+        title: 'bass vs. bass',
+        detail: 'In music, a “bass” guitar rhymes with “base”. At the river, catching a “bass” fish rhymes with “pass”.',
+      },
+      {
+        title: 'CONtract vs. conTRACT',
+        detail: 'Stress the first syllable for the signed agreement (a noun), and stress the second syllable for muscles tightening (a verb).',
+      },
+    ],
     didYouKnow:
       'English contains over 150 noun-verb pairs distinguished purely by syllable stress shift (such as PROtest / proTEST and CONtract / conTRACT), a pattern that continues spreading gradually to newer loanwords.',
     whyItMatters:
@@ -427,11 +535,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'Conversational implicature explains how speakers routinely communicate meanings far beyond the literal words they utter by relying on shared cooperative expectations.',
     deepExplanation:
-      'If someone asks, “Did you finish all three chapters?” and you reply, “I finished the first one,” you never literally said you skipped chapters two and three—yet every listener instantly infers you did. Philosopher of language H. P. Grice argued that human dialogue rests on the Cooperative Principle, guided by four conversational maxims: Quantity (be as informative as needed), Quality (be truthful), Relation (be relevant), and Manner (be clear).\n\nWhen a speaker deliberately appears to violate—or “flout”—a maxim, listeners do not conclude the speaker is irrational. Instead, they search for the hidden intended meaning that restores cooperation. Sarcasm, polite refusals, and diplomatic understatement all run on this invisible machinery.',
+      'In everyday talk, people rarely spell out every single detail. If a friend asks, “Did you finish all three chapters?” and you answer, “I finished the first one,” you never literally said you skipped chapters two and three—yet your friend knows straight away that you did.\n\nPhilosopher H. P. Grice noticed that conversations work because people follow four unspoken habits: say enough (not too little or too much), tell the truth, stay on topic, and be clear.\n\nWhen someone obviously bends—or “flouts”—one of those habits on purpose, listeners instantly look for the hidden message behind their words. That is how sarcasm, gentle hints, and polite “no thank yous” work without anyone having to sound blunt.',
     interestingExample:
       'A classic academic example from Grice: a professor writes a one-sentence recommendation letter for a philosophy job candidate: “Mr. X’s command of English is excellent, and his attendance at tutorials has been regular.” Literally, every word is praise. Yet by dramatically flouting the Maxim of Quantity, the letter unambiguously implies the candidate lacks philosophical talent.',
     realWorldApplication:
       'Cross-cultural pragmatics draws heavily on implicature. In Ghanaian English discourse, indirectness and proverb-layered replies frequently preserve social harmony and respect (“saving face”), allowing speakers to communicate refusal or disagreement gracefully without blunt confrontation. Understanding implicature elevates diplomacy, literary criticism, and everyday listening.',
+    examples: [
+      {
+        title: 'The short recommendation letter',
+        detail: 'A professor only writes, “He has neat handwriting and arrives on time.” Every word is true—yet leaving out all skill praise clearly signals a weak endorsement.',
+      },
+      {
+        title: '“Is it cold out?” — “Grab a jacket.”',
+        detail: 'Nobody literally said “yes, it is cold”, yet the advice immediately answers the question.',
+      },
+      {
+        title: 'Polite refusal in conversation',
+        detail: 'When someone says “I will see what I can do” or answers an invitation with a gentle proverb, the unspoken message often softens a polite “no” to keep goodwill.',
+      },
+      {
+        title: 'Sarcasm during a downpour',
+        detail: 'Stepping into heavy rain and saying “Lovely weather we are having!” intentionally breaks truthfulness so the listener hears the exact opposite.',
+      },
+    ],
     didYouKnow:
       'In Akan communicative etiquette, spokespeople (akyeame, often called linguists) historically mediate royal dialogue specifically to refine tone, proverb, and pragmatic implication—preventing raw speech from causing unnecessary offence.',
     whyItMatters:
@@ -491,11 +617,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'A mondegreen is a misheard phrase—most famously from song lyrics, hymns, or rapid speech—where the ear re-segments continuous sound into completely different words.',
     deepExplanation:
-      'Unlike written pages, natural speech has almost no blank spaces between words. Acoustic spectrograms reveal a continuous ribbon of vowels and consonants. To understand it, the brain constantly guesses where word boundaries fall—a process called lexical segmentation.\n\nWhen rhythmic music, unfamiliar accents, or poetic inversion obscure clear acoustic cues, our mind reaches for the highest-probability phrase in memory. The result is a mondegreen: a vivid illusion created when top-down expectation overrides bottom-up sound.',
+      'On paper, there is a neat blank space between every word. In real spoken conversation or singing, words actually run straight into each other like one long ribbon of sound.\n\nSo every time you listen to someone talk, your brain has to slice that continuous sound into separate words in real time—a skill linguists call lexical segmentation. Usually it gets the cuts right without you even noticing.\n\nBut add loud music, a fast pace, or an unfamiliar accent, and your brain makes its best guess using words you already know. Put the break in the wrong spot, and suddenly a completely different sentence pops into your head—that funny mix-up is a mondegreen.',
     interestingExample:
       'In 1954, writer Sylvia Wright confessed that as a child hearing a Scottish ballad, she believed the lines “They hae slain the Earl o’ Moray / And laid him on the green” were actually about a tragic heroine named “Lady Mondegreen”. Modern listeners famously hear Jimi Hendrix’s “Excuse me while I kiss the sky” as “kiss this guy”.',
     realWorldApplication:
       'Speech-recognition engineering (automatic captioning and voice assistants) faces the exact same word-boundary ambiguity as the human ear. Psycholinguists study mondegreens to map how stress patterns and vowel reduction guide real-time listening across dialects.',
+    examples: [
+      {
+        title: '“Lady Mondegreen”',
+        detail: 'Writer Sylvia Wright misheard the Scottish ballad line “laid him on the green” as “Lady Mondegreen”, giving this phenomenon its name in 1954.',
+      },
+      {
+        title: '“Excuse me while I kiss this guy”',
+        detail: 'Countless listeners hear Jimi Hendrix sing “kiss this guy” instead of the real lyric, “kiss the sky”.',
+      },
+      {
+        title: '“Starbucks lovers”',
+        detail: 'In Taylor Swift’s song “Blank Space”, the fast line “got a long list of ex-lovers” sounds to millions of ears like “long list of Starbucks lovers”.',
+      },
+      {
+        title: '“Four candles” vs. “fork handles”',
+        detail: 'In fast everyday speech, “four candles” and “fork handles” share almost the same stream of sounds—showing how easily word breaks slip.',
+      },
+    ],
     didYouKnow:
       'A deliberate poetic play on continuous sound boundaries is called an oronym—for instance, “ice cream” and “I scream”, or “four candles” and “fork handles”.',
     whyItMatters:
@@ -559,11 +703,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'In modern Ghanaian theatre and prose—pioneered by Efua Sutherland and Ama Ata Aidoo—writers consciously bend English syntax, rhythm, and communal chorus structures to carry Akan oral storytelling traditions without losing global reach.',
     deepExplanation:
-      'When African writers of the mid-twentieth century composed in English, they faced a delicate artistic question: could an inherited colonial language accurately capture indigenous cadence, humour, proverb, and communal memory? Rather than abandoning English or imitating British drawing-room prose, Ghanaian pioneers reshaped English from within.\n\nIn Ama Ata Aidoo’s landmark play The Dilemma of a Ghost (1965), she fuses the structural presence of two gossiping village women—functioning like a sharp, witty Greek chorus merged with Akan oral commentary—with layered proverbs and code-shifting registers. Similarly, Efua Sutherland’s concept of “Anansegoro” adapts the participatory dynamics of traditional Ananse storytelling (anansesɛm) for the contemporary stage.',
+      'When Ghanaian writers began writing plays and stories in English, they faced a real challenge: textbook British English did not always capture the warmth, humor, proverbs, and lively rhythm of home. So pioneers like Ama Ata Aidoo and Efua Sutherland reshaped English to fit Ghanaian voices.\n\nIn her classic play The Dilemma of a Ghost (1965), Ama Ata Aidoo uses two everyday village women who talk, joke, and react directly to the story—just like neighbors sharing news in a courtyard, while also echoing traditional oral commentary. Characters naturally move between formal English, local sayings, and proverbs.\n\nEfua Sutherland took a similar approach with “Anansegoro”, bringing the call-and-response feel of traditional Ananse folktales (anansesɛm) straight onto the modern stage so the audience feels part of the storytelling.',
     interestingExample:
       'In The Dilemma of a Ghost, the opening prologue speaks with heightened poetic immediacy directly to the audience—inviting listeners into moral judgement rather than keeping them behind an invisible fourth wall. When characters switch between formal English, idiomatic Ghanaian speech, and proverb, the language itself mirrors the tension between tradition and diasporic modernity.',
     realWorldApplication:
       'This hybrid craft directly informs contemporary African literature, spoken-word poetry, screenwriting, and postcolonial literary theory. It demonstrates that writing well in English never requires erasing your home rhythm or cultural metaphor.',
+    examples: [
+      {
+        title: 'The two village women in The Dilemma of a Ghost',
+        detail: 'Ama Ata Aidoo opens with two lively neighbors talking right to the audience—blending everyday courtyard gossip with poetic stage commentary.',
+      },
+      {
+        title: 'Efua Sutherland’s Anansegoro',
+        detail: 'In The Marriage of Anansewa, a storyteller guides the action directly, invites audience reactions, and borrows the playful rhythm of traditional Ananse tales.',
+      },
+      {
+        title: 'Proverbs woven into English dialogue',
+        detail: 'Instead of explaining an emotion bluntly, characters drop a brief proverb or local idiom that instantly signals wisdom, humor, or warning.',
+      },
+      {
+        title: 'Switching voice between worlds',
+        detail: 'Characters smoothly move between formal school English and warm, home-spoken expressions—making the clash between tradition and modern life audible in every line.',
+      },
+    ],
     didYouKnow:
       'Efua Sutherland founded the Ghana Drama Studio in Accra in 1961, purposefully building an outdoor courtyard theatre modelled on traditional communal storytelling spaces rather than an enclosed European proscenium box.',
     whyItMatters:
@@ -623,11 +785,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'The Default Mode Network (DMN) is an interconnected set of brain regions that grows remarkably active when your mind rests from focused external tasks—drifting into memory, empathy, imagination, and self-reflection.',
     deepExplanation:
-      'For decades, neuroscientists assumed the brain idled quietly whenever people stopped solving math problems or answering prompts. When researcher Marcus Raichle and colleagues inspected brain imaging baselines in the late 1990s and 2001, they spotted the opposite: a coordinated web linking the medial prefrontal cortex, posterior cingulate cortex, and angular gyrus actually consumed substantial metabolic energy during quiet wakefulness.\n\nThis network acts like the mind’s internal editor and storyteller. It stitches past memories into a coherent sense of self, rehearses future conversations, imagines how another person might feel (theory of mind), and connects distant ideas during creative daydreaming.',
+      'For a long time, scientists thought your brain basically powered down whenever you stopped concentrating on work or school. In 2001, neurologist Marcus Raichle checked brain scans of people who were simply resting quietly—and found the opposite.\n\nThe moment you stop focusing on an outside task, a team of connected brain areas kicks into gear. Scientists call it the Default Mode Network. Instead of sitting idle, it stays surprisingly busy running in the background.\n\nThink of it as your mind’s quiet reflection mode: it replays memories, imagines future plans, helps you understand what someone else might be feeling, and quietly ties different ideas together. That is why a fresh idea often pops into your head while taking a walk or relaxing, long after you stopped staring at the problem.',
     interestingExample:
       'Think of how the sharpest solution to a stubborn writing problem often arrives not while staring intently at the screen, but during a calm morning walk or shower. Stepping back from focused executive control hands the baton back to the Default Mode Network, allowing looser associative links to surface.',
     realWorldApplication:
       'Creative educators, writers, and researchers deliberately alternate focused study blocks with genuine screen-free rest. Constant scrolling suppresses reflective DMN integration because rapid external cues hold attention permanently locked in task mode.',
+    examples: [
+      {
+        title: 'Shower and walking breakthroughs',
+        detail: 'A solution you chased for hours at your desk often pops up effortlessly during a morning walk or shower, once your brain switches into background reflection mode.',
+      },
+      {
+        title: 'Replaying a conversation later',
+        detail: 'Thinking back on what someone said earlier—and realizing how they must have felt—is your Default Mode Network quietly processing memories and empathy.',
+      },
+      {
+        title: 'Imagining future plans',
+        detail: 'Picture yourself stepping into an interview or planning next weekend before it happens. Your brain runs those mental dress rehearsals using this network.',
+      },
+      {
+        title: 'Rest versus endless scrolling',
+        detail: 'Quiet staring out a window lets this network connect ideas freely. Rapid social-media scrolling keeps your brain locked on outside tasks instead.',
+      },
+    ],
     didYouKnow:
       'During rest, the brain still accounts for roughly 20% of the body’s total energy consumption—focused mental arithmetic adds only a surprisingly small extra spike of around 5% above baseline.',
     whyItMatters:
@@ -691,11 +871,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'Akan goldweights (abrammuo) were miniature lost-wax cast brass counterweights used across historic Ghana and Côte d’Ivoire that functioned simultaneously as a precise commercial measurement system and a visual library of proverbs.',
     deepExplanation:
-      'Between roughly the fifteenth and nineteenth centuries, before minted European coins circulated widely in the interior, gold dust (sika futuro) served as the primary currency of Akan kingdoms such as Asante and Denkyira. To weigh gold dust fairly in marketplace disputes, artisans developed an extraordinarily sophisticated metrological system calibrated across dozens of graduated weight tiers.\n\nRemarkably, early geometric weights encode abstract mathematical proportions drawn partly from trans-Saharan Islamic ounce standards and indigenous ratios, while later figurative weights depict birds, drums, knots, mudfish, and stools—each visually invoking an Akan proverb (ɛbɛ) about justice, prudence, humility, or reciprocity.',
+      'Long before paper money or coins were common across the interior of West Africa, people in Akan kingdoms (such as Asante and Denkyira) used fine gold dust (sika futuro) to buy and sell goods. To make sure every trade was fair, merchants put the gold dust on a small balance scale opposite carefully measured brass weights called abrammuo.\n\nWhat makes these weights extraordinary is that they did two jobs at once. The earliest weights used crisp geometric shapes set to exact weight standards for accurate trading. Later ones were tiny miniature sculptures—birds, drums, knots, stools, and animals—that each reminded people of a well-known Akan proverb (ɛbɛ) about fairness, patience, or wisdom.\n\nIn short, these brass pieces were both a reliable everyday scale weight and a little pocket library of life advice sitting right on the market table.',
     interestingExample:
       'A weight shaped like two crocodiles joined at a single stomach (funtumfunafu denkyemfunafu) silently invokes the proverb: “Two crocodiles share one stomach, yet they fight over food.” Placed on the merchant’s scale, it reminded buyer and seller alike that fairness protects their shared prosperity.',
     realWorldApplication:
       'Historians of mathematics, economics, and semiotics study abrammuo as proof that complex metrology, monetary standardisation, and visual literacy flourished independently in West African statecraft and commerce long before colonial currency reforms.',
+    examples: [
+      {
+        title: 'Two crocodiles, one stomach',
+        detail: 'This famous brass weight reminds buyer and seller of the proverb: even when we fight over a small share, our well-being is tied together.',
+      },
+      {
+        title: 'Geometric trade standards',
+        detail: 'Early pyramid, bar, and disc weights carried no animal figures—they were tuned to exact mathematical ratios so merchants across markets could trust every trade.',
+      },
+      {
+        title: 'The Sankofa bird weight',
+        detail: 'A bird turning its head back to pick up what lies behind reminds traders and leaders alike to learn from the past before moving forward.',
+      },
+      {
+        title: 'Everyday market ethics',
+        detail: 'Unlike locked museum pieces today, these tiny sculptures sat openly on wooden scales—putting philosophy and honesty right inside daily business.',
+      },
+    ],
     didYouKnow:
       'Each Akan goldweight was cast through the lost-wax (cire perdue) method—meaning the clay mould was broken to retrieve the finished brass piece, making every surviving figurine completely one of a kind.',
     whyItMatters:
@@ -760,11 +958,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'Chesterton’s Fence is the principle of intellectual humility stating that you should never abolish a rule, institution, or convention until you thoroughly understand why it was originally built.',
     deepExplanation:
-      'In his 1929 essay collection The Thing, G. K. Chesterton imagined a reformer walking down a rural road who abruptly encounters a fence blocking the path. Impatient, the reformer declares: “I don’t see the use of this; let us clear it away.” A wiser observer replies: “If you don’t see the use of it, I certainly won’t let you clear it away. Go away and think. Then, when you can come back and tell me that you do see the use of it, I may allow you to destroy it.”\n\nThe principle does not forbid reform or progress—it forbids blind reform. Traditions, grammar rules, civic customs, and technical safeguards often address invisible problems that occurred decades ago; removing them without grasping their history risks reviving the very failure they silently prevented.',
+      'Imagine walking down a road and finding a wooden fence stretching straight across your path. You see no cows, no garden, and no obvious reason for it to be there. It is tempting to say, “This looks pointless—let’s tear it down!”\n\nIn 1929, writer G. K. Chesterton used that simple story to teach a smarter habit: if you do not know why a fence was built, do not knock it down yet. Go find out first. Maybe it was put there years ago to stop floods, keep traffic safe, or solve a problem you simply cannot see right now.\n\nChesterton’s Fence does not mean rules can never change. Once you actually understand why the rule existed—and see that the reason no longer applies—then you can safely change or remove it. It is a reminder to stay curious and humble before throwing old systems away.',
     interestingExample:
       'In software engineering, a developer often spots three awkward lines of legacy code that appear redundant and deletes them—only to break a rare payment edge case discovered four years earlier. In language and law, archaic phrasing sometimes persists precisely because simpler wording previously created costly disputes.',
     realWorldApplication:
       'Apply Chesterton’s Fence whenever restructuring a team, revising an educational curriculum, deleting legacy policies, or dismissing a cultural practice. Understand its original problem first; only then judge whether that problem still exists.',
+    examples: [
+      {
+        title: 'Deleting “odd” lines of code',
+        detail: 'A new programmer removes a weird check because it looks useless—only to bring back a rare payment bug that the line quietly stopped years ago.',
+      },
+      {
+        title: 'Extra paperwork at a hospital',
+        detail: 'An annoying double-check form before surgery can feel slow until you discover it was introduced to prevent mix-ups between patients with similar names.',
+      },
+      {
+        title: 'Old town drainage ditches',
+        detail: 'Filling in a dry ditch to widen a road looks neat during dry season—until heavy rains reveal it was the only thing keeping nearby homes from flooding.',
+      },
+      {
+        title: 'Careful wording in contracts',
+        detail: 'Plain, simple rewriting is usually great, yet certain repeated legal phrases stay because courts settled arguments over their exact meaning decades ago.',
+      },
+    ],
     didYouKnow:
       'Chesterton’s original essay was titled “The Drift from Domesticity” inside his 1929 book The Thing: Why I Am a Catholic—demonstrating how a vivid metaphor can migrate far beyond its original debate into engineering, economics, and design.',
     whyItMatters:
@@ -827,11 +1043,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'Goodhart’s Law states: “When a measure becomes a target, it ceases to be a good measure.” Once people are rewarded strictly on a single metric, behaviour shifts to optimise the metric rather than the underlying goal.',
     deepExplanation:
-      'In 1975, British economist Charles Goodhart observed that whenever central banks tried to control inflation by targeting one narrow statistical indicator of the money supply, the historical relationship between that indicator and actual economic health collapsed. Anthropologist Marilyn Strathern later distilled his insight into the famous crisp sentence used across universities, hospitals, and technology firms today.\n\nMetrics are snapshots of complex reality—helpful proxies while nobody games them. Turn a proxy into a high-stakes target, however, and human ingenuity predictsably steers effort toward boosting the number itself, often hollowing out the genuine mission.',
+      'Think of a number we use to check if things are going well—like exam scores to check learning, or steps walked to check fitness. As long as that number is just a helpful clue, it works pretty well.\n\nThe trouble starts the moment we reward or punish people strictly based on that one number. Naturally, people start chasing the score itself instead of the real goal behind it—for instance, memorizing tricks just to pass a test instead of truly understanding the subject.\n\nBritish economist Charles Goodhart first spotted this pattern in 1975 while studying government money targets, and anthropologist Marilyn Strathern summed it up in one famous line: “When a measure becomes a target, it ceases to be a good measure.”',
     interestingExample:
       'If a school rewards teachers solely on standardised pass rates, instruction may narrow to rehearsing exam patterns rather than cultivating curiosity and writing mastery. If a software team pays bonuses per line of code written, bloated code replaces crisp elegance.',
     realWorldApplication:
       'Wise leaders pair quantitative metrics with qualitative judgement and balanced indicators—measuring not just speed, clicks, or test averages, but lasting comprehension, customer trust, and real-world durability.',
+    examples: [
+      {
+        title: 'Teaching strictly to the exam',
+        detail: 'When schools are judged purely on pass rates, classes can shift toward memorizing past questions instead of learning how to think, write, and solve new problems.',
+      },
+      {
+        title: 'Bonuses per line of code',
+        detail: 'If a company pays programmers by how many lines they type, clean simple solutions get replaced by bloated, repetitive code.',
+      },
+      {
+        title: 'Fast call-center timers',
+        detail: 'Rewarding support staff solely for ending calls quickly can push agents to hang up early instead of actually fixing the customer’s issue.',
+      },
+      {
+        title: 'Clickbait headlines online',
+        detail: 'When media sites measure success only by clicks, calm accurate reporting gives way to shocking titles that disappoint readers once opened.',
+      },
+    ],
     didYouKnow:
       'A closely related principle known as Campbell’s Law (1979) reached the same conclusion independently in social psychology and educational assessment three years after Goodhart’s paper.',
     whyItMatters:
@@ -895,11 +1129,29 @@ export const SEED_DISCOVERIES: Discovery[] = [
     concept:
       'The Kuleshov Effect is the cinematic phenomenon in which viewers derive markedly more emotional meaning from two sequential shots edited together than from either shot viewed in isolation.',
     deepExplanation:
-      'Around the early 1920s, Russian filmmaker Lev Kuleshov ran a strikingly simple montage experiment. He intercut the exact same neutral, expressionless close-up of actor Ivan Mozzhukhin with three different shots: a bowl of soup, a child in a coffin, and a woman resting on a divan. Audiences praised the actor’s subtle “performance”—marvelling at his hunger, grief, and desire—even though the footage of his face had never changed by a single frame.\n\nJust like words in syntax or sentences in discourse, cinematic images absorb meaning from juxtaposition. The viewer’s mind effortlessly supplies the invisible emotional bridge between Shot A and Shot B.',
+      'In the early 1920s, Russian filmmaker Lev Kuleshov tried a clever little experiment. He took the exact same clip of an actor staring blankly at the camera—not smiling, not frowning, completely neutral—and placed it next to three different images: a bowl of hot soup, a child in a coffin, and a woman relaxing on a sofa.\n\nWhen audiences watched the clips, they praised the actor’s amazing talent! They said his face clearly showed hunger beside the soup, grief beside the coffin, and affection beside the woman—even though it was the exact same unchanged clip every single time.\n\nThat trick of editing shots side by side is called montage. It works because your brain automatically connects the dots between two images, creating emotion in the gap between them.',
     interestingExample:
       'If a film shows a woman looking gently off-screen, then cuts to a peaceful sleeping infant, we see tenderness. Cut from the exact same gaze to a dark open doorway, and we see dread. Nothing altered in the actor’s eyes—only the context adjacent to them.',
     realWorldApplication:
       'Photojournalists, documentary editors, social-media storytellers, and advertisers harness this effect constantly. Sequencing two photographs side by side can imply cause, guilt, or warmth without stating a single word.',
+    examples: [
+      {
+        title: 'The original soup, coffin, and sofa experiment',
+        detail: 'Viewers saw hunger, sadness, and desire on the exact same blank face purely because of the shot edited right after it.',
+      },
+      {
+        title: 'A quiet stare toward a crib vs. a dark door',
+        detail: 'Show a woman looking off-screen, then cut to a sleeping baby: she looks tender. Cut from the exact same clip to a dark open doorway, and she looks terrified.',
+      },
+      {
+        title: 'Dramatic reality-TV reactions',
+        detail: 'Editors routinely cut a contestant’s neutral nod right after someone’s joke or argument, making it look like they felt strongly about that exact moment.',
+      },
+      {
+        title: 'Two photos in a news headline',
+        detail: 'Placing a photograph of a crowded street right beside a graph or worried face suggests a story and emotion without writing a single extra word.',
+      },
+    ],
     didYouKnow:
       'Alfred Hitchcock famously explained the Kuleshov Effect in interviews using a smiling man, a mother with a child, and a beach scene—calling the technique “pure cinema”.',
     whyItMatters:
@@ -971,16 +1223,31 @@ function getLocalIsoDate(date = new Date()): string {
 export function getTodaysDiscovery(
   allDiscoveries: Discovery[],
   preferredCategories: string[] = [],
-  dateIso: string = getLocalIsoDate()
+  dateIso: string = getLocalIsoDate(),
+  previouslySeenIds?: ReadonlySet<string>
 ): Discovery {
   if (allDiscoveries.length === 0) return SEED_DISCOVERIES[0];
 
-  // Keep pool order deterministic regardless of save/sort state
+  // 1. Always show the dedicated fresh daily edition created for this calendar date
+  const dedicatedDaily = allDiscoveries.find((d) => d.id === `daily-${dateIso}`);
+  if (dedicatedDaily) return dedicatedDaily;
+
+  // 2. Otherwise prefer any AI-generated discovery published specifically today
+  const generatedToday = allDiscoveries.find(
+    (d) => d.sourceType === 'ai_generated' && d.publishedDate === dateIso
+  );
+  if (generatedToday) return generatedToday;
+
+  // 3. Keep pool order deterministic regardless of save/sort state, excluding previously seen days when fresh entries exist
   const sorted = [...allDiscoveries].sort((a, b) => a.id.localeCompare(b.id));
+  const unseen = previouslySeenIds && previouslySeenIds.size > 0
+    ? sorted.filter((d) => !previouslySeenIds.has(d.id))
+    : sorted;
+  const candidatePool = unseen.length > 0 ? unseen : sorted;
   const dayNumber = Math.abs(getDayNumberFromIso(dateIso));
 
-  const linguistPool = sorted.filter((d) => d.isLinguistCorner);
-  const nonLinguistPool = sorted.filter((d) => !d.isLinguistCorner);
+  const linguistPool = candidatePool.filter((d) => d.isLinguistCorner);
+  const nonLinguistPool = candidatePool.filter((d) => !d.isLinguistCorner);
 
   const hasPrefs = preferredCategories.length > 0;
   const wantsLinguistics = !hasPrefs || preferredCategories.includes('linguistics');
@@ -991,8 +1258,8 @@ export function getTodaysDiscovery(
 
   // If the user explicitly excluded linguistics, rotate through their preferred discoveries
   if (!wantsLinguistics) {
-    const preferredPool = sorted.filter((d) => preferredCategories.includes(d.categoryId));
-    const pool = preferredPool.length > 0 ? preferredPool : sorted;
+    const preferredPool = candidatePool.filter((d) => preferredCategories.includes(d.categoryId));
+    const pool = preferredPool.length > 0 ? preferredPool : candidatePool;
     return pool[dayNumber % pool.length];
   }
 
@@ -1007,5 +1274,5 @@ export function getTodaysDiscovery(
     return linguistPool[linguistIndex];
   }
 
-  return sorted[dayNumber % sorted.length];
+  return candidatePool[dayNumber % candidatePool.length];
 }

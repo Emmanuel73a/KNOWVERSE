@@ -85,6 +85,68 @@ async function postJson<T>(url: string, body: Record<string, unknown>): Promise<
   return payload as T;
 }
 
+const VALID_CATEGORIES: CategoryId[] = [
+  'linguistics',
+  'literature',
+  'science',
+  'history',
+  'philosophy',
+  'economics',
+  'arts',
+];
+
+function normalizeGeneratedDiscovery(
+  d: Omit<Discovery, 'id' | 'publishedDate' | 'sourceType'> & Partial<Pick<Discovery, 'id' | 'publishedDate' | 'sourceType' | 'popularityScore'>>,
+  fallbackCategory: CategoryId,
+  overrideId?: string,
+  overrideDate?: string,
+  popularityScore = 95
+): Discovery {
+  if (!d || typeof d !== 'object' || typeof d.title !== 'string' || !d.title.trim()) {
+    throw new Error('Received an incomplete discovery from the server. Please try again.');
+  }
+  const slug = d.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60);
+  const stamp = Date.now().toString(36).slice(-5);
+  const today = new Date().toISOString().slice(0, 10);
+  const safeCategory: CategoryId = VALID_CATEGORIES.includes(d.categoryId)
+    ? d.categoryId
+    : fallbackCategory;
+
+  return {
+    ...d,
+    categoryId: safeCategory,
+    readTimeMinutes: Math.max(2, Math.min(12, Math.round(Number(d.readTimeMinutes) || 4))),
+    examples: Array.isArray(d.examples)
+      ? d.examples
+          .filter(
+            (item): item is { title: string; detail: string } =>
+              Boolean(item) &&
+              typeof item === 'object' &&
+              typeof item.title === 'string' &&
+              typeof item.detail === 'string' &&
+              item.title.trim().length > 0 &&
+              item.detail.trim().length > 0
+          )
+          .slice(0, 4)
+      : undefined,
+    questions: Array.isArray(d.questions) ? d.questions.slice(0, 5) : [],
+    furtherExploration: Array.isArray(d.furtherExploration)
+      ? d.furtherExploration.filter((s): s is string => typeof s === 'string').slice(0, 8)
+      : [],
+    references: Array.isArray(d.references)
+      ? d.references.filter((s): s is string => typeof s === 'string').slice(0, 8)
+      : [],
+    id: overrideId || d.id || `${slug || 'discovery'}-${stamp}`,
+    publishedDate: overrideDate || d.publishedDate || today,
+    sourceType: 'ai_generated',
+    popularityScore: typeof d.popularityScore === 'number' ? d.popularityScore : popularityScore,
+  };
+}
+
 export async function generateDiscoveryFromAI(params: {
   categoryId: CategoryId;
   subcategory?: string;
@@ -97,45 +159,41 @@ export async function generateDiscoveryFromAI(params: {
     params
   );
 
-  const d = data.discovery;
-  if (!d || typeof d !== 'object' || typeof d.title !== 'string' || !d.title.trim()) {
-    throw new Error('Received an incomplete discovery from the server. Please try again.');
-  }
-  const slug = d.title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 60);
-  const stamp = Date.now().toString(36).slice(-5);
-  const today = new Date().toISOString().slice(0, 10);
-  const validCategories: CategoryId[] = [
-    'linguistics',
-    'literature',
-    'science',
-    'history',
-    'philosophy',
-    'economics',
-    'arts',
-  ];
-  const safeCategory: CategoryId = validCategories.includes(d.categoryId)
-    ? d.categoryId
-    : params.categoryId;
+  return normalizeGeneratedDiscovery(data.discovery, params.categoryId);
+}
 
+export async function fetchDailyDiscovery(
+  dateIso: string
+): Promise<{ discovery: Discovery; cached: boolean }> {
+  const url = `/api/discover/daily?date=${encodeURIComponent(dateIso)}`;
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+
+  const contentType = response.headers.get('content-type') || '';
+  const payload = contentType.includes('application/json')
+    ? await response.json().catch(() => null)
+    : null;
+
+  if (!response.ok || !payload || typeof payload !== 'object' || !('discovery' in payload)) {
+    const errMsg =
+      payload && typeof payload === 'object' && 'error' in payload && payload.error
+        ? String(payload.error)
+        : `Unable to load today's fresh discovery (${response.status}).`;
+    throw new Error(errMsg);
+  }
+
+  const raw = (payload as { discovery: Discovery; cached?: boolean }).discovery;
   return {
-    ...d,
-    categoryId: safeCategory,
-    readTimeMinutes: Math.max(2, Math.min(12, Math.round(Number(d.readTimeMinutes) || 4))),
-    questions: Array.isArray(d.questions) ? d.questions.slice(0, 5) : [],
-    furtherExploration: Array.isArray(d.furtherExploration)
-      ? d.furtherExploration.filter((s): s is string => typeof s === 'string').slice(0, 8)
-      : [],
-    references: Array.isArray(d.references)
-      ? d.references.filter((s): s is string => typeof s === 'string').slice(0, 8)
-      : [],
-    id: `${slug || 'discovery'}-${stamp}`,
-    publishedDate: today,
-    sourceType: 'ai_generated',
-    popularityScore: 95,
+    discovery: normalizeGeneratedDiscovery(
+      raw,
+      'linguistics',
+      `daily-${dateIso}`,
+      dateIso,
+      98
+    ),
+    cached: Boolean((payload as { cached?: boolean }).cached),
   };
 }
 
@@ -175,3 +233,19 @@ export async function generateFreshQuiz(discovery: Discovery): Promise<QuizQuest
   });
   return Array.isArray(data.questions) ? data.questions : [];
 }
+
+export interface SpeechSynthesisResponse {
+  audioBase64: string;
+  mimeType: string;
+  voiceId: string;
+  styleId: string;
+}
+
+export async function synthesizeSpeech(params: {
+  text: string;
+  voiceId: string;
+  styleId: string;
+}): Promise<SpeechSynthesisResponse> {
+  return postJson<SpeechSynthesisResponse>('/api/discover/tts', params);
+}
+

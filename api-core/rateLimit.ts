@@ -163,8 +163,11 @@ export interface AppRateLimiters {
   healthIp: MultiWindowRateLimiter;
   downloadIp: MultiWindowRateLimiter;
   apiIp: MultiWindowRateLimiter;
+  dailyIp: MultiWindowRateLimiter;
   aiUser: MultiWindowRateLimiter;
   generateUser: MultiWindowRateLimiter;
+  ttsIp: MultiWindowRateLimiter;
+  ttsUser: MultiWindowRateLimiter;
 }
 
 /**
@@ -191,6 +194,13 @@ export function createAppRateLimiters(maxKeys = 5000): AppRateLimiters {
       ],
       maxKeys
     ),
+    dailyIp: new MultiWindowRateLimiter(
+      [
+        { windowMs: MINUTE_MS, maxRequests: 30, label: 'minute' },
+        { windowMs: HOUR_MS, maxRequests: 120, label: 'hour' },
+      ],
+      maxKeys
+    ),
     aiUser: new MultiWindowRateLimiter(
       [
         { windowMs: MINUTE_MS, maxRequests: 15, label: 'minute' },
@@ -204,6 +214,21 @@ export function createAppRateLimiters(maxKeys = 5000): AppRateLimiters {
         { windowMs: MINUTE_MS, maxRequests: 3, label: 'minute' },
         { windowMs: HOUR_MS, maxRequests: 10, label: 'hour' },
         { windowMs: DAY_MS, maxRequests: 20, label: 'day' },
+      ],
+      maxKeys
+    ),
+    ttsIp: new MultiWindowRateLimiter(
+      [
+        { windowMs: MINUTE_MS, maxRequests: 30, label: 'minute' },
+        { windowMs: HOUR_MS, maxRequests: 240, label: 'hour' },
+      ],
+      maxKeys
+    ),
+    ttsUser: new MultiWindowRateLimiter(
+      [
+        { windowMs: MINUTE_MS, maxRequests: 20, label: 'minute' },
+        { windowMs: HOUR_MS, maxRequests: 80, label: 'hour' },
+        { windowMs: DAY_MS, maxRequests: 200, label: 'day' },
       ],
       maxKeys
     ),

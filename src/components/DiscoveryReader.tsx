@@ -27,7 +27,9 @@ import type {
 } from '../types';
 import { CategoryVisual } from './CategoryVisual';
 import { QuizPanel } from './QuizPanel';
+import { AudioNarrationBar } from './AudioNarrationBar';
 import { compareConcepts, explainConceptAgain, goDeeperConcept } from '../lib/api';
+import { loadVoicePreferences, pronounceTermSlowly } from '../lib/speech';
 
 interface DiscoveryReaderProps {
   discovery: Discovery;
@@ -85,9 +87,10 @@ export function DiscoveryReader({
   const [compareLoading, setCompareLoading] = useState(false);
   const [compareError, setCompareError] = useState<string | null>(null);
 
-  // Reading comfort & speech playback state
+  // Reading comfort & narration player state
   const [readProgress, setReadProgress] = useState(0);
   const [largeText, setLargeText] = useState(false);
+  const [audioOpen, setAudioOpen] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const stopSpeech = () => {
@@ -103,6 +106,7 @@ export function DiscoveryReader({
 
   useEffect(() => {
     stopSpeech();
+    setAudioOpen(false);
     setExplainData(null);
     setExplainError(null);
     setDeeperData(null);
@@ -129,19 +133,8 @@ export function DiscoveryReader({
     return () => window.removeEventListener('scroll', onScroll);
   }, [discovery.id]);
 
-  const speakText = (text: string, isFullArticle = false) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    if (isFullArticle && isSpeaking) {
-      stopSpeech();
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = isFullArticle ? 0.96 : 0.85;
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    if (isFullArticle) setIsSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+  const handlePronounceTitle = () => {
+    pronounceTermSlowly(discovery.title, loadVoicePreferences().deviceVoiceURI);
   };
 
   const handleExplain = async () => {
@@ -228,7 +221,8 @@ export function DiscoveryReader({
     currentIndex >= 0 && currentIndex < allDiscoveries.length - 1
       ? allDiscoveries[currentIndex + 1]
       : null;
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const canPronounce = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const canListen = isAuthenticated || canPronounce;
 
   return (
     <>
@@ -333,10 +327,10 @@ export function DiscoveryReader({
             {discovery.pronunciation && (
               <span className="inline-flex items-center gap-2 font-mono text-[#14201C] dark:text-[#E2ECE7]">
                 {discovery.pronunciation}
-                {canSpeak && (
+                {canPronounce && (
                   <button
                     type="button"
-                    onClick={() => speakText(discovery.title, false)}
+                    onClick={handlePronounceTitle}
                     aria-label={`Hear pronunciation of ${discovery.title}`}
                     className="p-1 rounded hover:bg-[#DDE9DF]/65 dark:hover:bg-[#1D2E27] text-[#174C3C] dark:text-[#7FD1AE] transition-all cursor-pointer active:scale-90"
                   >
@@ -372,19 +366,25 @@ export function DiscoveryReader({
           </div>
 
           <div className="flex items-center gap-3">
-            {canSpeak && (
+            {canListen && (
               <button
                 type="button"
-                onClick={() =>
-                  speakText(
-                    `${discovery.title}. ${discovery.concept} ${discovery.deepExplanation}`,
-                    true
-                  )
-                }
+                onClick={() => {
+                  if (audioOpen) {
+                    stopSpeech();
+                    setAudioOpen(false);
+                  } else {
+                    setAudioOpen(true);
+                  }
+                }}
                 className="inline-flex items-center gap-1.5 font-medium text-[#174C3C] dark:text-[#7FD1AE] hover:underline cursor-pointer whitespace-nowrap"
               >
-                {isSpeaking ? <Square className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-                {isSpeaking ? 'Stop audio' : 'Listen'}
+                {audioOpen && isSpeaking ? (
+                  <Square className="w-3.5 h-3.5" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5" />
+                )}
+                {audioOpen ? 'Close audio' : 'Listen'}
               </button>
             )}
             <button
@@ -397,6 +397,19 @@ export function DiscoveryReader({
             </button>
           </div>
         </div>
+
+        {audioOpen && (
+          <AudioNarrationBar
+            discovery={discovery}
+            isAuthenticated={isAuthenticated}
+            onClose={() => {
+              stopSpeech();
+              setAudioOpen(false);
+            }}
+            onPlayingChange={setIsSpeaking}
+            onSignIn={onSignIn}
+          />
+        )}
       </header>
 
       {/* Two-Column Asymmetric Reading Canvas */}
@@ -653,23 +666,56 @@ export function DiscoveryReader({
           </section>
 
           {/* Examples & Everyday Life */}
-          <section id="examples" className="grid gap-8 md:grid-cols-2 pt-8 border-t border-[#E4E7EC] dark:border-[#262D38] scroll-mt-24">
-            <div>
-              <p className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] mb-2.5">
-                How It Shows Up
-              </p>
-              <p className={`leading-[1.75] text-[#262E3B] dark:text-[#DCE1E8] ${largeText ? 'text-[17px]' : 'text-[15px]'}`}>
-                {discovery.interestingExample}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-mono text-[#525B6B] dark:text-[#9BA3B0] mb-2.5">
-                In Real Life
-              </p>
-              <p className={`leading-[1.75] text-[#262E3B] dark:text-[#DCE1E8] ${largeText ? 'text-[17px]' : 'text-[15px]'}`}>
-                {discovery.realWorldApplication}
-              </p>
-            </div>
+          <section id="examples" className="pt-8 border-t border-[#DCE2DC] dark:border-[#24342D] scroll-mt-24">
+            {discovery.examples && discovery.examples.length > 0 ? (
+              <div className="space-y-6">
+                <div>
+                  <p className="text-xs font-mono text-[#174C3C] dark:text-[#7FD1AE] mb-1">
+                    {discovery.examples.length} Clear Examples
+                  </p>
+                  <h2 className="font-serif text-2xl font-medium text-[#14201C] dark:text-[#EEF3F0]">
+                    See it in action
+                  </h2>
+                </div>
+                <div className="grid gap-5 md:grid-cols-2">
+                  {discovery.examples.map((ex, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-[#DCE2DC] dark:border-[#24342D] bg-white dark:bg-[#141F1B] p-5 transition-all duration-200 hover:border-[#174C3C]/50 dark:hover:border-[#6CC39F]/50"
+                    >
+                      <p className="text-xs font-mono text-[#8A6110] dark:text-[#E9B949] tabular-nums mb-1.5">
+                        0{idx + 1}
+                      </p>
+                      <h3 className="font-serif text-lg font-medium text-[#14201C] dark:text-[#EEF3F0] mb-2">
+                        {ex.title}
+                      </h3>
+                      <p className={`leading-[1.7] text-[#35443F] dark:text-[#CAD8D1] ${largeText ? 'text-[16.5px]' : 'text-[14.5px]'}`}>
+                        {ex.detail}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="grid gap-8 md:grid-cols-2">
+                <div>
+                  <p className="text-xs font-mono text-[#4E5D57] dark:text-[#9EB0A8] mb-2.5">
+                    How It Shows Up
+                  </p>
+                  <p className={`leading-[1.75] text-[#262E3B] dark:text-[#DCE1E8] ${largeText ? 'text-[17px]' : 'text-[15px]'}`}>
+                    {discovery.interestingExample}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-mono text-[#4E5D57] dark:text-[#9EB0A8] mb-2.5">
+                    In Real Life
+                  </p>
+                  <p className={`leading-[1.75] text-[#262E3B] dark:text-[#DCE1E8] ${largeText ? 'text-[17px]' : 'text-[15px]'}`}>
+                    {discovery.realWorldApplication}
+                  </p>
+                </div>
+              </div>
+            )}
           </section>
 
           {/* Did You Know? (Editorial Pull Statement) */}

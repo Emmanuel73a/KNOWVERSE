@@ -152,7 +152,7 @@ service cloud.firestore {
       && data.keys().hasOnly([
         'id', 'title', 'categoryId', 'subcategory', 'isLinguistCorner', 'difficulty',
         'pronunciation', 'etymology', 'readTimeMinutes', 'publishedDate', 'concept',
-        'deepExplanation', 'interestingExample', 'realWorldApplication', 'didYouKnow',
+        'deepExplanation', 'interestingExample', 'realWorldApplication', 'examples', 'didYouKnow',
         'whyItMatters', 'epistemicNote', 'questions', 'furtherExploration', 'references',
         'authorUid', 'sourceType', 'createdAt'
       ])
@@ -170,6 +170,7 @@ service cloud.firestore {
       && data.deepExplanation is string && data.deepExplanation.size() >= 20 && data.deepExplanation.size() <= 6000
       && data.interestingExample is string && data.interestingExample.size() >= 10 && data.interestingExample.size() <= 2500
       && data.realWorldApplication is string && data.realWorldApplication.size() >= 10 && data.realWorldApplication.size() <= 2500
+      && (!('examples' in data) || (data.examples is list && data.examples.size() <= 4 && (data.examples.size() == 0 || data.examples[0] is map)))
       && data.didYouKnow is string && data.didYouKnow.size() >= 10 && data.didYouKnow.size() <= 1200
       && data.whyItMatters is string && data.whyItMatters.size() >= 10 && data.whyItMatters.size() <= 1800
       && data.epistemicNote is string && data.epistemicNote.size() <= 600

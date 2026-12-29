@@ -19,6 +19,11 @@ export interface QuizQuestion {
   explanation: string;
 }
 
+export interface DiscoveryExample {
+  title: string;
+  detail: string;
+}
+
 export interface Discovery {
   id: string;
   title: string;
@@ -34,6 +39,7 @@ export interface Discovery {
   deepExplanation: string;
   interestingExample: string;
   realWorldApplication: string;
+  examples?: DiscoveryExample[];
   didYouKnow: string;
   whyItMatters: string;
   epistemicNote: string;

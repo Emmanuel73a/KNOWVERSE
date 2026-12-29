@@ -10,6 +10,8 @@ import {
   handleGenerateQuiz,
   handleGoDeeper,
 } from './api-core/discover.ts';
+import { handleSynthesizeSpeech } from './api-core/tts.ts';
+import { handleGetDailyDiscovery } from './api-core/dailyDiscovery.ts';
 import {
   MAX_API_BODY_BYTES,
   SAFE_API_HEADERS,
@@ -101,7 +103,11 @@ function applyRateLimitHeaders(
 }
 
 function guardDiscoverRequest(options: {
+  ipLimiter?: MultiWindowRateLimiter;
+  baseUserLimiter?: MultiWindowRateLimiter;
+  baseUserMessage?: string;
   routeLimiter?: MultiWindowRateLimiter;
+  routeMessage?: string;
   requireEmailVerified?: boolean;
 }) {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -111,7 +117,8 @@ function guardDiscoverRequest(options: {
     }
 
     const clientIp = extractClientIp(req.headers, req.ip || req.socket.remoteAddress);
-    const ipCheck = rateLimiters.apiIp.check(clientIp);
+    const ipLimiter = options.ipLimiter ?? rateLimiters.apiIp;
+    const ipCheck = ipLimiter.check(clientIp);
     if (!ipCheck.allowed) {
       applyRateLimitHeaders(res, buildRateLimitHeaders(ipCheck));
       res.status(429).json({
@@ -133,16 +140,16 @@ function guardDiscoverRequest(options: {
     const uidKey = `uid:${authResult.user.uid}`;
     const checks: Array<{ limiter: MultiWindowRateLimiter; key: string; message: string }> = [
       {
-        limiter: rateLimiters.aiUser,
+        limiter: options.baseUserLimiter ?? rateLimiters.aiUser,
         key: uidKey,
-        message: 'Too many AI requests on your account.',
+        message: options.baseUserMessage ?? 'Too many AI requests on your account.',
       },
     ];
     if (options.routeLimiter) {
       checks.push({
         limiter: options.routeLimiter,
         key: uidKey,
-        message: 'You have reached the discovery generation limit.',
+        message: options.routeMessage ?? 'You have reached the discovery generation limit.',
       });
     }
 
@@ -212,9 +219,35 @@ app.all('/api/readme/download', (_req: Request, res: Response) => {
   res.status(405).json({ error: 'Method not allowed.' });
 });
 
+// Public server-cached daily discovery endpoint (server-controlled topic, clamped to ±1 day UTC)
+app.get('/api/discover/daily', async (req: Request, res: Response) => {
+  const clientIp = extractClientIp(req.headers, req.ip || req.socket.remoteAddress);
+  const check = rateLimiters.dailyIp.check(clientIp);
+  applyRateLimitHeaders(res, buildRateLimitHeaders(check));
+  if (!check.allowed) {
+    res.status(429).json({
+      error: `Too many requests from this network. Please wait ${formatRetryWait(check.retryAfterSec)} before trying again.`,
+      retryAfterSec: check.retryAfterSec,
+    });
+    return;
+  }
+
+  const rawDate = typeof req.query.date === 'string' ? req.query.date : undefined;
+  const result = await handleGetDailyDiscovery(rawDate);
+  res.status(result.status).json(result.body);
+});
+app.all('/api/discover/daily', (_req: Request, res: Response) => {
+  res.setHeader('Allow', 'GET');
+  res.status(405).json({ error: 'Method not allowed.' });
+});
+
 const discoverRoutes: Array<{
   path: string;
+  ipLimiter?: MultiWindowRateLimiter;
+  baseUserLimiter?: MultiWindowRateLimiter;
+  baseUserMessage?: string;
   routeLimiter?: MultiWindowRateLimiter;
+  routeMessage?: string;
   requireEmailVerified?: boolean;
   handler: (input: unknown) => Promise<{ status: number; body: Record<string, unknown> }>;
 }> = [
@@ -228,13 +261,24 @@ const discoverRoutes: Array<{
   { path: '/api/discover/deeper', handler: handleGoDeeper },
   { path: '/api/discover/compare', handler: handleCompareConcepts },
   { path: '/api/discover/quiz', handler: handleGenerateQuiz },
+  {
+    path: '/api/discover/tts',
+    ipLimiter: rateLimiters.ttsIp,
+    baseUserLimiter: rateLimiters.ttsUser,
+    baseUserMessage: 'You have reached the audio narration limit.',
+    handler: handleSynthesizeSpeech,
+  },
 ];
 
 for (const route of discoverRoutes) {
   app.post(
     route.path,
     guardDiscoverRequest({
+      ipLimiter: route.ipLimiter,
+      baseUserLimiter: route.baseUserLimiter,
+      baseUserMessage: route.baseUserMessage,
       routeLimiter: route.routeLimiter,
+      routeMessage: route.routeMessage,
       requireEmailVerified: route.requireEmailVerified,
     }),
     async (req: Request, res: Response) => {

@@ -7,6 +7,8 @@ import {
   handleGenerateQuiz,
   handleGoDeeper,
 } from '../../api-core/discover.ts';
+import { handleSynthesizeSpeech } from '../../api-core/tts.ts';
+import { handleGetDailyDiscovery } from '../../api-core/dailyDiscovery.ts';
 import {
   MAX_API_BODY_BYTES,
   SAFE_API_HEADERS,
@@ -29,6 +31,7 @@ interface NetlifyEvent {
   httpMethod?: string;
   path?: string;
   rawUrl?: string;
+  queryStringParameters?: Record<string, string | undefined> | null;
   headers?: Record<string, string | undefined>;
   body?: string | null;
   isBase64Encoded?: boolean;
@@ -112,7 +115,11 @@ function parseBodyStrict(event: NetlifyEvent): ParseResult {
 const DISCOVER_ROUTES: Record<
   string,
   {
+    ipLimiter?: MultiWindowRateLimiter;
+    baseUserLimiter?: MultiWindowRateLimiter;
+    baseUserMessage?: string;
     routeLimiter?: MultiWindowRateLimiter;
+    routeMessage?: string;
     requireEmailVerified?: boolean;
     handler: (input: unknown) => Promise<{ status: number; body: Record<string, unknown> }>;
   }
@@ -126,6 +133,12 @@ const DISCOVER_ROUTES: Record<
   '/discover/deeper': { handler: handleGoDeeper },
   '/discover/compare': { handler: handleCompareConcepts },
   '/discover/quiz': { handler: handleGenerateQuiz },
+  '/discover/tts': {
+    ipLimiter: rateLimiters.ttsIp,
+    baseUserLimiter: rateLimiters.ttsUser,
+    baseUserMessage: 'You have reached the audio narration limit.',
+    handler: handleSynthesizeSpeech,
+  },
 };
 
 export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
@@ -204,6 +217,36 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
     };
   }
 
+  if (route === '/discover/daily') {
+    if (method !== 'GET') {
+      return jsonResponse(405, { error: 'Method not allowed.' }, { Allow: 'GET' });
+    }
+    const clientIp = extractClientIp(headers);
+    const check = rateLimiters.dailyIp.check(clientIp);
+    const rlHeaders = buildRateLimitHeaders(check);
+    if (!check.allowed) {
+      return jsonResponse(
+        429,
+        {
+          error: `Too many requests from this network. Please wait ${formatRetryWait(check.retryAfterSec)} before trying again.`,
+          retryAfterSec: check.retryAfterSec,
+        },
+        rlHeaders
+      );
+    }
+
+    let rawDate = event.queryStringParameters?.date;
+    if (!rawDate && event.rawUrl) {
+      try {
+        rawDate = new URL(event.rawUrl).searchParams.get('date') || undefined;
+      } catch {
+        rawDate = undefined;
+      }
+    }
+    const result = await handleGetDailyDiscovery(rawDate);
+    return jsonResponse(result.status, result.body, rlHeaders);
+  }
+
   if (Object.prototype.hasOwnProperty.call(DISCOVER_ROUTES, route)) {
     if (method !== 'POST') {
       return jsonResponse(405, { error: 'Method not allowed.' }, { Allow: 'POST' });
@@ -213,8 +256,10 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
       return jsonResponse(403, { error: 'Cross-origin requests to this API are not permitted.' });
     }
 
+    const routeConfig = DISCOVER_ROUTES[route];
     const clientIp = extractClientIp(headers);
-    const ipCheck = rateLimiters.apiIp.check(clientIp);
+    const ipLimiter = routeConfig.ipLimiter ?? rateLimiters.apiIp;
+    const ipCheck = ipLimiter.check(clientIp);
     if (!ipCheck.allowed) {
       return jsonResponse(
         429,
@@ -226,7 +271,6 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
       );
     }
 
-    const routeConfig = DISCOVER_ROUTES[route];
     const authHeader = getHeaderValue(headers, 'authorization');
     const authResult = await verifyFirebaseIdToken(authHeader, {
       requireEmailVerified: routeConfig.requireEmailVerified,
@@ -238,16 +282,16 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
     const uidKey = `uid:${authResult.user.uid}`;
     const checks: Array<{ limiter: MultiWindowRateLimiter; key: string; message: string }> = [
       {
-        limiter: rateLimiters.aiUser,
+        limiter: routeConfig.baseUserLimiter ?? rateLimiters.aiUser,
         key: uidKey,
-        message: 'Too many AI requests on your account.',
+        message: routeConfig.baseUserMessage ?? 'Too many AI requests on your account.',
       },
     ];
     if (routeConfig.routeLimiter) {
       checks.push({
         limiter: routeConfig.routeLimiter,
         key: uidKey,
-        message: 'You have reached the discovery generation limit.',
+        message: routeConfig.routeMessage ?? 'You have reached the discovery generation limit.',
       });
     }
 

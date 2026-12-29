@@ -33,12 +33,14 @@ import type {
 } from './types';
 import {
   auth,
+  fetchDiscoveryById,
   fetchPublishedDiscoveries,
   fetchUserBookmarks,
   fetchUserFlashcards,
   fetchUserProgress,
   loadOrCreateUserProfile,
   onAuthStateChanged,
+  publishDailyDiscoveryDoc,
   publishDiscoveryDoc,
   removeBookmarkDoc,
   saveBookmarkDoc,
@@ -50,7 +52,14 @@ import {
   upsertFlashcardDoc,
   upsertProgressDoc,
 } from './lib/firebase';
-import { generateDiscoveryFromAI } from './lib/api';
+import { fetchDailyDiscovery, generateDiscoveryFromAI } from './lib/api';
+import {
+  loadCachedDailyDiscoveries,
+  loadSeenDailyHistory,
+  recordSeenDailyEntry,
+  saveCachedDailyDiscoveries,
+  type SeenDailyEntry,
+} from './lib/dailyHistory';
 import { shouldSendToday, showDiscoveryNotification } from './lib/notifications';
 import { CategoryVisual } from './components/CategoryVisual';
 import { CategoryCard } from './components/CategoryCard';
@@ -135,6 +144,14 @@ export default function App() {
   const [currentDate, setCurrentDate] = useState<string>(() => todayIso());
 
   const [publishedDiscoveries, setPublishedDiscoveries] = useState<Discovery[]>([]);
+  const [dailyDiscoveries, setDailyDiscoveries] = useState<Discovery[]>(() =>
+    loadCachedDailyDiscoveries()
+  );
+  const [seenHistory, setSeenHistory] = useState<SeenDailyEntry[]>(() =>
+    loadSeenDailyHistory()
+  );
+  const [cloudLibraryLoaded, setCloudLibraryLoaded] = useState(false);
+  const [dailyLoading, setDailyLoading] = useState(false);
   const [bookmarks, setBookmarks] = useState<BookmarkRecord[]>([]);
   const [progressMap, setProgressMap] = useState<Record<string, ProgressRecord>>({});
   const [flashcards, setFlashcards] = useState<FlashcardRecord[]>([]);
@@ -174,6 +191,9 @@ export default function App() {
   } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const lastNotifiedRef = useRef<string>('');
+  const dailyFetchAttemptedRef = useRef<Set<string>>(new Set());
+  const currentDateRef = useRef<string>(currentDate);
+  currentDateRef.current = currentDate;
 
   const showToast = useCallback((message: string, undoAction?: () => void) => {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
@@ -194,9 +214,10 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [categoriesMenuOpen]);
 
-  // Combined discoveries library (AI published + curated seeds, deduplicated by id)
+  // Combined discoveries library (daily fresh editions + AI published + curated seeds, deduplicated by id)
   const allDiscoveries = useMemo(() => {
     const map = new Map<string, Discovery>();
+    dailyDiscoveries.forEach((d) => map.set(d.id, d));
     publishedDiscoveries.forEach((d) => map.set(d.id, d));
     SEED_DISCOVERIES.forEach((d) => {
       if (!map.has(d.id)) map.set(d.id, d);
@@ -204,7 +225,10 @@ export default function App() {
     return Array.from(map.values()).sort((a, b) =>
       b.publishedDate.localeCompare(a.publishedDate)
     );
-  }, [publishedDiscoveries]);
+  }, [dailyDiscoveries, publishedDiscoveries]);
+
+  const allDiscoveriesRef = useRef<Discovery[]>(allDiscoveries);
+  allDiscoveriesRef.current = allDiscoveries;
 
   // Keep currentDate synced when midnight passes or user returns to the tab
   useEffect(() => {
@@ -222,10 +246,26 @@ export default function App() {
     };
   }, []);
 
-  const todayDiscovery = useMemo(
-    () => getTodaysDiscovery(allDiscoveries, profile.preferredCategories, currentDate),
-    [allDiscoveries, profile.preferredCategories, currentDate]
+  const previouslySeenIds = useMemo(
+    () => new Set(seenHistory.filter((entry) => entry.date !== currentDate).map((e) => e.id)),
+    [seenHistory, currentDate]
   );
+
+  const todayDiscovery = useMemo(
+    () =>
+      getTodaysDiscovery(
+        allDiscoveries,
+        profile.preferredCategories,
+        currentDate,
+        previouslySeenIds
+      ),
+    [allDiscoveries, profile.preferredCategories, currentDate, previouslySeenIds]
+  );
+
+  // Record the shown daily concept in local history so future days never reshuffle it
+  useEffect(() => {
+    setSeenHistory((prev) => recordSeenDailyEntry(prev, currentDate, todayDiscovery));
+  }, [currentDate, todayDiscovery]);
 
   // Load guest localStorage state on initial boot
   useEffect(() => {
@@ -377,12 +417,13 @@ export default function App() {
       setFirebaseUser(user);
       if (user) {
         try {
-          const [prof, bm, prog, cards, shared] = await Promise.all([
+          const [prof, bm, prog, cards, shared, cloudDaily] = await Promise.all([
             loadOrCreateUserProfile(user),
             fetchUserBookmarks(user.uid),
             fetchUserProgress(user.uid),
             fetchUserFlashcards(user.uid),
             fetchPublishedDiscoveries(),
+            fetchDiscoveryById(`daily-${currentDateRef.current}`),
           ]);
           setProfile(prof);
           setBookmarks(bm);
@@ -392,16 +433,83 @@ export default function App() {
           });
           setProgressMap(pMap);
           setFlashcards(cards);
-          setPublishedDiscoveries(shared);
+          const mergedShared = cloudDaily && !shared.some((d) => d.id === cloudDaily.id)
+            ? [cloudDaily, ...shared]
+            : shared;
+          setPublishedDiscoveries(mergedShared);
+          if (cloudDaily) {
+            setDailyDiscoveries((prev) => {
+              const next = [cloudDaily, ...prev.filter((d) => d.id !== cloudDaily.id)];
+              return saveCachedDailyDiscoveries(next);
+            });
+          }
         } catch (err) {
           console.error('Failed loading user data:', err);
           showToast('Signed in, though some cloud data could not be loaded.');
         }
       }
+      setCloudLibraryLoaded(true);
       setAuthReady(true);
     });
     return unsubscribe;
   }, [showToast]);
+
+  // Automatically fetch a fresh, unique daily discovery when today's edition does not yet exist
+  useEffect(() => {
+    if (!authReady || !cloudLibraryLoaded) return;
+    const dailyId = `daily-${currentDate}`;
+    if (allDiscoveriesRef.current.some((d) => d.id === dailyId)) return;
+    if (dailyFetchAttemptedRef.current.has(dailyId)) return;
+    dailyFetchAttemptedRef.current.add(dailyId);
+
+    let cancelled = false;
+    setDailyLoading(true);
+
+    (async () => {
+      try {
+        // Signed-in users check Firestore directly first in case the date rolled over past midnight
+        if (firebaseUser) {
+          const existingCloud = await fetchDiscoveryById(dailyId);
+          if (existingCloud) {
+            if (!cancelled) {
+              setDailyDiscoveries((prev) =>
+                saveCachedDailyDiscoveries([existingCloud, ...prev.filter((d) => d.id !== existingCloud.id)])
+              );
+              setPublishedDiscoveries((prev) =>
+                prev.some((d) => d.id === existingCloud.id) ? prev : [existingCloud, ...prev]
+              );
+            }
+            return;
+          }
+        }
+
+        const { discovery } = await fetchDailyDiscovery(currentDate);
+        if (cancelled) return;
+
+        let resolved = discovery;
+        if (firebaseUser && firebaseUser.emailVerified) {
+          resolved = await publishDailyDiscoveryDoc(firebaseUser.uid, discovery);
+          if (cancelled) return;
+          setPublishedDiscoveries((prev) =>
+            prev.some((d) => d.id === resolved.id) ? prev : [resolved, ...prev]
+          );
+        }
+
+        setDailyDiscoveries((prev) =>
+          saveCachedDailyDiscoveries([resolved, ...prev.filter((d) => d.id !== resolved.id)])
+        );
+      } catch (err) {
+        // Keep displaying the best unseen curated concept silently if offline or rate-limited
+        console.warn('Could not fetch fresh daily discovery:', err);
+      } finally {
+        if (!cancelled) setDailyLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, cloudLibraryLoaded, currentDate, firebaseUser]);
 
   // Sync light/dark/system theme class on <html>
   useEffect(() => {
@@ -746,11 +854,18 @@ export default function App() {
     setGenLoading(true);
     setGenError(null);
     try {
+      const existingTitles = Array.from(
+        new Set([
+          ...allDiscoveries.map((d) => d.title),
+          ...seenHistory.map((e) => e.title),
+        ])
+      ).slice(0, 120);
+
       const generated = await generateDiscoveryFromAI({
         categoryId: params.categoryId,
         subcategory: params.subcategory || undefined,
         difficulty: params.difficulty,
-        existingTitles: allDiscoveries.map((d) => d.title),
+        existingTitles,
         focusHint: params.focusHint || undefined,
       });
 
@@ -943,6 +1058,14 @@ export default function App() {
                   <span>{CATEGORY_MAP[todayDiscovery.categoryId].shortName}</span>
                   <span aria-hidden="true" className="mx-2">·</span>
                   <span className="tabular-nums">{todayDiscovery.readTimeMinutes} min read</span>
+                  {dailyLoading && (
+                    <>
+                      <span aria-hidden="true" className="mx-2">·</span>
+                      <span className="italic text-[#174C3C]/80 dark:text-[#7FD1AE]/80">
+                        Preparing today’s new concept…
+                      </span>
+                    </>
+                  )}
                 </p>
 
                 <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-medium tracking-tight leading-[1.08] text-[#14201C] dark:text-[#EEF3F0] mb-4">

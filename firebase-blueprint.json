@@ -120,6 +120,7 @@
         "deepExplanation": { "type": "string", "minLength": 20, "maxLength": 6000 },
         "interestingExample": { "type": "string", "minLength": 10, "maxLength": 2500 },
         "realWorldApplication": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "examples": { "type": "array" },
         "didYouKnow": { "type": "string", "minLength": 10, "maxLength": 1200 },
         "whyItMatters": { "type": "string", "minLength": 10, "maxLength": 1800 },
         "epistemicNote": { "type": "string", "maxLength": 600 },
