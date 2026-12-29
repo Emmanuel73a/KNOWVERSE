@@ -1,4 +1,5 @@
 import type { Discovery } from '../types';
+import { WORLD_SEED_DISCOVERIES } from './seedDiscoveriesWorld';
 
 export const SEED_DISCOVERIES: Discovery[] = [
   {
@@ -1199,6 +1200,7 @@ export const SEED_DISCOVERIES: Discovery[] = [
       'Barratt, D., et al. (2016). Does the Kuleshov Effect Really Exist? Empirical Studies of the Arts.',
     ],
   },
+  ...WORLD_SEED_DISCOVERIES,
 ];
 
 function getDayNumberFromIso(dateIso: string): number {

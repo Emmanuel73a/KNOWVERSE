@@ -66,16 +66,20 @@ const OTHER_TRACKS: CategoryTrack[] = [
   {
     categoryId: 'history',
     subcategories: [
-      'West African Empires, Trade & Craft',
+      'Ancient Egypt, Mesopotamia & Mediterranean World',
+      'East Asian History — China, Korea & Japan',
+      'South Asian History — India, Persia & Silk Roads',
+      'Islamic Golden Age & Centres of Learning',
+      'European History, Renaissance & Revolutions',
+      'History of the Americas — Maya, Inca & Modern Eras',
+      'African Civilisations, Empires & Global Trade',
       'History of Books, Printing & Libraries',
-      'Ancient Diplomacy & Urban Life',
-      'Maritime Routes & Cultural Exchange',
-      'History of Science & Forgotten Inventions',
-      'Cartography, Timekeeping & Navigation',
+      'Maritime Routes, Navigation & Cultural Exchange',
+      'History of Science, Medicine & Forgotten Inventions',
+      'Cartography, Calendars & Timekeeping Worldwide',
       'Legal Codes, Guilds & Civic Institutions',
-      'Linguistic & Cultural Turning Points',
-      'Archaeology of Everyday Objects',
-      'Historiography & How History Is Written',
+      'Archaeology of Everyday Objects Around the World',
+      'Historical Myths & Surprising Misconceptions',
     ],
   },
   {
@@ -155,12 +159,30 @@ const SEED_TITLES: string[] = [
   'Heteronyms',
   'Conversational Implicature',
   'Mondegreens',
+  'Spoonerisms',
+  'The Bouba–Kiki Effect',
   'Orality & Hybrid Voice in Ghanaian Drama',
+  'Chekhov’s Gun',
+  'Dramatic Irony',
+  'The Unreliable Narrator',
   'The Default Mode Network',
+  'The Doppler Effect',
+  'Cognitive Dissonance',
+  'Biomimicry',
   'Akan Goldweights (Abrammuo)',
+  'The Rosetta Stone',
+  'The Silk Road',
+  'Gutenberg’s Printing Press',
+  'The House of Wisdom in Baghdad',
   'Chesterton’s Fence',
+  'The Ship of Theseus',
+  'Occam’s Razor',
   'Goodhart’s Law',
+  'Opportunity Cost',
+  'The Tragedy of the Commons',
   'The Kuleshov Effect',
+  'Pareidolia',
+  'Wabi-Sabi & Kintsugi',
 ];
 
 const DIFFICULTY_CYCLE = ['foundational', 'intermediate', 'intermediate', 'advanced'] as const;
@@ -231,7 +253,10 @@ function buildDailyPlan(dateIso: string): {
     categoryId: track.categoryId,
     subcategory: track.subcategories[subIdx],
     difficulty: DIFFICULTY_CYCLE[((otherStep % DIFFICULTY_CYCLE.length) + DIFFICULTY_CYCLE.length) % DIFFICULTY_CYCLE.length],
-    focusHint: `Daily edition (${dateIso}). Explore ${EDITORIAL_LENSES[lensIdx]}. Pick a crisp, authentic, non-obvious concept distinct from previous entries.`,
+    focusHint:
+      track.categoryId === 'history'
+        ? `Daily edition (${dateIso}). Explore ${EDITORIAL_LENSES[lensIdx]}. Draw from diverse world history across Europe, Asia, the Middle East, the Americas, Oceania, and Africa—do not limit history topics to Ghana alone.`
+        : `Daily edition (${dateIso}). Explore ${EDITORIAL_LENSES[lensIdx]}. Pick a crisp, authentic, non-obvious concept distinct from previous entries.`,
   };
 }
 
