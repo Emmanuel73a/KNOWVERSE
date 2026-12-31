@@ -118,6 +118,8 @@ export const CATEGORIES: CategoryMeta[] = [
     shortName: 'Economics',
     description:
       'Economic models, financial literacy, entrepreneurship, political institutions, sociology, and collective human behaviour.',
+    imageUrl: '/src/assets/images/discipline_economics_1798704032130.jpg',
+    imageAlt: 'Antique brass balance scale on warm limestone beside a linen ledger book, coins, and fountain pen.',
     accentHex: '#255B54',
     subcategories: [
       'Economic Theories',
@@ -135,6 +137,8 @@ export const CATEGORIES: CategoryMeta[] = [
     shortName: 'Arts & Culture',
     description:
       'Music, cinema, visual traditions, geography, architecture, cultural practices, and curious everyday phenomena.',
+    imageUrl: '/src/assets/images/concept_arts_kintsugi_1798704032374.jpg',
+    imageAlt: 'Handmade dark ceramic tea bowl gracefully mended with slender shimmering gold kintsugi seams.',
     accentHex: '#7A6326',
     subcategories: [
       'Music',

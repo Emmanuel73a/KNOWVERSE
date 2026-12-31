@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Bookmark, CheckCircle2, Clock } from 'lucide-react';
 import { CATEGORY_MAP, DIFFICULTY_LABELS } from '../data/categories';
+import { resolveDiscoveryImage } from '../data/conceptImages';
 import type { Discovery } from '../types';
+import { CategoryVisual } from './CategoryVisual';
 
 interface DiscoveryCardProps {
   discovery: Discovery;
@@ -10,6 +12,7 @@ interface DiscoveryCardProps {
   onOpen: (discovery: Discovery) => void;
   onToggleSave: (discovery: Discovery) => void;
   compact?: boolean;
+  showImage?: boolean;
 }
 
 export function DiscoveryCard({
@@ -19,9 +22,17 @@ export function DiscoveryCard({
   onOpen,
   onToggleSave,
   compact = false,
+  showImage,
 }: DiscoveryCardProps) {
   const category = CATEGORY_MAP[discovery.categoryId];
   const [popKey, setPopKey] = useState(0);
+  const shouldShowImage = showImage ?? !compact;
+  const resolvedImage = resolveDiscoveryImage(discovery, discovery.publishedDate);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [resolvedImage.src]);
 
   const handleBookmarkClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -36,10 +47,37 @@ export function DiscoveryCard({
       {/* Subtle forest-to-gold hairline indicator sweeping on hover */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#174C3C] via-[#1F634E] to-[#E9B949] origin-left scale-x-0 group-hover:scale-x-100 group-focus-within:scale-x-100 transition-transform duration-300 ease-out"
+        className="pointer-events-none absolute top-0 left-0 right-0 z-20 h-[2px] bg-gradient-to-r from-[#174C3C] via-[#1F634E] to-[#E9B949] origin-left scale-x-0 group-hover:scale-x-100 group-focus-within:scale-x-100 transition-transform duration-300 ease-out"
       />
 
       <div className="relative z-10">
+        {shouldShowImage && (
+          <button
+            type="button"
+            onClick={() => onOpen(discovery)}
+            aria-label={`Open ${discovery.title}`}
+            className="block relative -mx-6 -mt-6 mb-5 w-[calc(100%+3rem)] aspect-[16/9] overflow-hidden bg-[#DDE9DF]/45 dark:bg-[#192620] cursor-pointer text-left"
+          >
+            {!imgFailed ? (
+              <img
+                src={resolvedImage.src}
+                alt={resolvedImage.alt}
+                referrerPolicy="no-referrer"
+                loading="lazy"
+                onError={() => setImgFailed(true)}
+                className="kv-zoom-media w-full h-full object-cover"
+              />
+            ) : (
+              <CategoryVisual
+                categoryId={discovery.categoryId}
+                alt={resolvedImage.alt}
+                aspectClass="aspect-[16/9]"
+                className="w-full h-full"
+              />
+            )}
+          </button>
+        )}
+
         <div className="flex items-start justify-between gap-4 mb-3">
           <p className="text-xs text-[#4E5D57] dark:text-[#9EB0A8] leading-relaxed">
             <span className="font-semibold text-[#174C3C] dark:text-[#7FD1AE]">

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CATEGORY_MAP } from '../data/categories';
 import type { CategoryId } from '../types';
 
@@ -20,6 +20,10 @@ export function CategoryVisual({
   const [failed, setFailed] = useState(false);
   const category = CATEGORY_MAP[categoryId];
   const src = overrideImageUrl || category?.imageUrl;
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (src && !failed) {
     return (

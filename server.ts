@@ -333,7 +333,7 @@ async function startServer() {
 
   // Mitigate slow-loris / stalled-body DoS attacks
   server.headersTimeout = 15_000;
-  server.requestTimeout = 45_000;
+  server.requestTimeout = 60_000;
   server.keepAliveTimeout = 10_000;
   server.maxHeadersCount = 64;
 }

@@ -18,6 +18,7 @@ import {
   Type,
 } from 'lucide-react';
 import { CATEGORY_MAP, DIFFICULTY_LABELS } from '../data/categories';
+import { resolveDiscoveryImage } from '../data/conceptImages';
 import type {
   ComparisonResult,
   Discovery,
@@ -67,6 +68,7 @@ export function DiscoveryReader({
   onSignIn,
 }: DiscoveryReaderProps) {
   const category = CATEGORY_MAP[discovery.categoryId];
+  const coverImage = resolveDiscoveryImage(discovery, discovery.publishedDate);
   const [noteDraft, setNoteDraft] = useState(progress?.note || '');
   const [noteSavedToast, setNoteSavedToast] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -420,7 +422,8 @@ export function DiscoveryReader({
             <div className="group rounded-xl overflow-hidden border border-[#DCE2DC] dark:border-[#24342D] transition-all duration-300 hover:border-[#174C3C] dark:hover:border-[#6CC39F] hover:shadow-[var(--kv-card-shadow-hover)]">
               <CategoryVisual
                 categoryId={discovery.categoryId}
-                alt={`Illustration representing ${discovery.title} in ${category.name}`}
+                overrideImageUrl={coverImage.src}
+                alt={coverImage.alt}
                 aspectClass="aspect-[16/9]"
               />
             </div>

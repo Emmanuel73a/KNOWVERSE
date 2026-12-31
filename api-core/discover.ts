@@ -40,6 +40,9 @@ export interface ApiResult {
   body: Record<string, unknown>;
 }
 
+let cachedAiClient: GoogleGenAI | null = null;
+let cachedAiKey = '';
+
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
@@ -48,10 +51,14 @@ function getGeminiClient(): GoogleGenAI {
       { status: 503, publicMessage: 'The knowledge service is not configured on the server yet.' }
     );
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
+  if (!cachedAiClient || cachedAiKey !== apiKey) {
+    cachedAiClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+    cachedAiKey = apiKey;
+  }
+  return cachedAiClient;
 }
 
 export function normalizeGeminiError(err: unknown, fallbackMessage: string): ApiResult {

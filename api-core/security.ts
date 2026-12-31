@@ -1,6 +1,6 @@
 export const MAX_API_BODY_BYTES = 64 * 1024; // 64 KiB
 export const MAX_AI_RESPONSE_BYTES = 64 * 1024; // 64 KiB
-export const AI_REQUEST_TIMEOUT_MS = 35_000;
+export const AI_REQUEST_TIMEOUT_MS = 45_000;
 
 export const SAFE_BASE_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',

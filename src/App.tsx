@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Plus,
   Bookmark,
+  ArrowLeft,
   ArrowRight,
   User as UserIcon,
   Shuffle,
@@ -19,7 +20,8 @@ import {
 } from 'lucide-react';
 import { MotionConfig, AnimatePresence, motion } from 'framer-motion';
 import type { User } from 'firebase/auth';
-import { CATEGORIES, CATEGORY_MAP, HERO_IMAGE_URL } from './data/categories';
+import { CATEGORIES, CATEGORY_MAP } from './data/categories';
+import { resolveDiscoveryImage } from './data/conceptImages';
 import { SEED_DISCOVERIES, getTodaysDiscovery } from './data/seedDiscoveries';
 import type {
   AppView,
@@ -261,6 +263,15 @@ export default function App() {
       ),
     [allDiscoveries, profile.preferredCategories, currentDate, previouslySeenIds]
   );
+
+  const todayImage = useMemo(
+    () => resolveDiscoveryImage(todayDiscovery, currentDate),
+    [todayDiscovery, currentDate]
+  );
+
+  useEffect(() => {
+    setHeroImgFailed(false);
+  }, [todayImage.src]);
 
   // Record the shown daily concept in local history so future days never reshuffle it
   useEffect(() => {
@@ -613,6 +624,11 @@ export default function App() {
 
   const openDiscovery = (d: Discovery) => {
     setActiveDiscovery(d);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const selectExploreDiscipline = (nextCategory: CategoryId | 'all') => {
+    setExploreCategory(nextCategory);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1130,16 +1146,24 @@ export default function App() {
                   className="kv-discovery-card group block w-full h-full min-h-[260px] rounded-xl overflow-hidden border bg-[#DDE9DF]/45 dark:bg-[#141F1B] cursor-pointer text-left"
                 >
                   {!heroImgFailed ? (
-                    <img
-                      src={HERO_IMAGE_URL}
-                      alt="Antique open lexicon dictionary, brass magnifying loupe, fountain pen, and phonetic sketch notebook on pale stone."
-                      referrerPolicy="no-referrer"
-                      onError={() => setHeroImgFailed(true)}
-                      className="kv-zoom-media w-full h-full object-cover"
-                    />
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.img
+                        key={todayImage.src}
+                        src={todayImage.src}
+                        alt={todayImage.alt}
+                        referrerPolicy="no-referrer"
+                        onError={() => setHeroImgFailed(true)}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.35, ease: KV_EASE }}
+                        className="kv-zoom-media w-full h-full object-cover"
+                      />
+                    </AnimatePresence>
                   ) : (
                     <CategoryVisual
-                      categoryId="linguistics"
+                      categoryId={todayDiscovery.categoryId}
+                      alt={todayImage.alt}
                       aspectClass="h-full"
                       className="w-full h-full"
                     />
@@ -1261,60 +1285,141 @@ export default function App() {
           </PageTransition>
         ) : view === 'explore' || view === 'library' ? (
           <PageTransition pageKey={`view-${view}`}>
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 space-y-10">
-            <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#DCE2DC] dark:border-[#24342D] pb-6">
-              <div>
-                <p className="text-xs font-mono text-[#174C3C] dark:text-[#7FD1AE] mb-1.5">
-                  {view === 'library' ? 'Published Archive' : 'Browse Disciplines'}
-                </p>
-                <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#14201C] dark:text-[#EEF3F0]">
-                  {view === 'library' ? 'Knowledge Library' : 'Explore Discoveries'}
-                </h1>
-              </div>
-              <button
-                type="button"
-                onClick={() => openGenerator(exploreCategory === 'all' ? 'linguistics' : exploreCategory)}
-                className="kv-btn-primary group inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg cursor-pointer whitespace-nowrap"
-              >
-                <Plus className="w-4 h-4 transition-transform duration-200 group-hover:rotate-90" />
-                Generate discovery
-              </button>
-            </header>
-
-            {/* Interactive Category Cards Grid (on Explore view) */}
-            {view === 'explore' && (
-              <section aria-label="Knowledge disciplines" className="space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="font-serif text-xl font-medium text-[#14201C] dark:text-[#EEF3F0]">
-                    Disciplines
-                  </h2>
-                  {exploreCategory !== 'all' && (
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 space-y-8">
+            <AnimatePresence mode="wait" initial={false}>
+              {view === 'explore' && exploreCategory !== 'all' ? (
+                <motion.header
+                  key={`discipline-header-${exploreCategory}`}
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={{ duration: 0.28, ease: KV_EASE }}
+                  className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center border-b border-[#DCE2DC] dark:border-[#24342D] pb-8"
+                >
+                  <div className="lg:col-span-8 space-y-3.5">
                     <button
                       type="button"
-                      onClick={() => setExploreCategory('all')}
-                      className="text-xs font-medium text-[#174C3C] dark:text-[#E9B949] hover:underline cursor-pointer"
+                      onClick={() => selectExploreDiscipline('all')}
+                      className="group inline-flex items-center gap-1.5 text-xs font-medium text-[#174C3C] dark:text-[#86D5B4] hover:text-[#1F634E] dark:hover:text-[#E9B949] transition-colors cursor-pointer"
                     >
-                      Show all disciplines
+                      <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-1" />
+                      All disciplines
                     </button>
-                  )}
-                </div>
-                <StaggerGrid gridKey="explore-categories" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {CATEGORIES.map((cat) => (
-                    <StaggerItem key={cat.id} className="h-full">
-                      <CategoryCard
-                        category={cat}
-                        count={allDiscoveries.filter((d) => d.categoryId === cat.id).length}
-                        active={exploreCategory === cat.id}
-                        onSelect={(id) => setExploreCategory((prev) => (prev === id ? 'all' : id))}
+                    <p className="text-xs font-mono text-[#8A6110] dark:text-[#E9B949] tabular-nums">
+                      Category {CATEGORY_MAP[exploreCategory].letter} · {filteredExploreDiscoveries.length}{' '}
+                      {filteredExploreDiscoveries.length === 1 ? 'concept' : 'concepts'}
+                    </p>
+                    <h1 className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-medium tracking-tight text-[#14201C] dark:text-[#EEF3F0]">
+                      {CATEGORY_MAP[exploreCategory].name}
+                    </h1>
+                    <p className="text-sm sm:text-base leading-relaxed text-[#3F4E48] dark:text-[#C4D3CB] max-w-[60ch]">
+                      {CATEGORY_MAP[exploreCategory].description}
+                    </p>
+                    <div className="pt-1 flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openGenerator(exploreCategory)}
+                        className="kv-btn-primary group inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg cursor-pointer whitespace-nowrap"
+                      >
+                        <Plus className="w-4 h-4 transition-transform duration-200 group-hover:rotate-90" />
+                        Generate {CATEGORY_MAP[exploreCategory].shortName.toLowerCase()} concept
+                      </button>
+                    </div>
+                  </div>
+                  {CATEGORY_MAP[exploreCategory].imageUrl && (
+                    <div className="hidden sm:block lg:col-span-4 rounded-xl overflow-hidden border border-[#DCE2DC] dark:border-[#24342D] shadow-sm">
+                      <CategoryVisual
+                        categoryId={exploreCategory}
+                        aspectClass="aspect-[16/10]"
                       />
-                    </StaggerItem>
-                  ))}
-                </StaggerGrid>
-              </section>
-            )}
+                    </div>
+                  )}
+                </motion.header>
+              ) : (
+                <motion.div
+                  key={`overview-top-${view}`}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={{ duration: 0.24, ease: KV_EASE }}
+                  className="space-y-8"
+                >
+                  <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#DCE2DC] dark:border-[#24342D] pb-6">
+                    <div>
+                      <p className="text-xs font-mono text-[#174C3C] dark:text-[#7FD1AE] mb-1.5">
+                        {view === 'library' ? 'Published Archive' : 'Browse Disciplines'}
+                      </p>
+                      <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#14201C] dark:text-[#EEF3F0]">
+                        {view === 'library' ? 'Knowledge Library' : 'Explore Discoveries'}
+                      </h1>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openGenerator(exploreCategory === 'all' ? 'linguistics' : exploreCategory)}
+                      className="kv-btn-primary group inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg cursor-pointer whitespace-nowrap"
+                    >
+                      <Plus className="w-4 h-4 transition-transform duration-200 group-hover:rotate-90" />
+                      Generate discovery
+                    </button>
+                  </header>
 
-            {/* Search & Filters */}
+                  {/* Interactive Category Cards Grid (on Explore overview) */}
+                  {view === 'explore' && (
+                    <section aria-label="Knowledge disciplines" className="space-y-4">
+                      <h2 className="font-serif text-xl font-medium text-[#14201C] dark:text-[#EEF3F0]">
+                        Disciplines
+                      </h2>
+                      <StaggerGrid gridKey="explore-categories" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        {CATEGORIES.map((cat) => (
+                          <StaggerItem key={cat.id} className="h-full">
+                            <CategoryCard
+                              category={cat}
+                              count={allDiscoveries.filter((d) => d.categoryId === cat.id).length}
+                              active={false}
+                              onSelect={(id) => selectExploreDiscipline(id)}
+                            />
+                          </StaggerItem>
+                        ))}
+                      </StaggerGrid>
+                    </section>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Quick Discipline Switcher & Compact Search/Filters */}
             <div className="space-y-4">
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => selectExploreDiscipline('all')}
+                  className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 active:scale-95 cursor-pointer whitespace-nowrap ${
+                    exploreCategory === 'all'
+                      ? 'bg-[#174C3C] dark:bg-[#E9B949] text-white dark:text-[#14201C] shadow-sm'
+                      : 'bg-[#DDE9DF]/65 dark:bg-[#192822] text-[#3F4E48] dark:text-[#C4D3CB] hover:bg-[#DDE9DF] dark:hover:bg-[#21352D]'
+                  }`}
+                >
+                  All ({allDiscoveries.length})
+                </button>
+                {CATEGORIES.map((cat) => {
+                  const count = allDiscoveries.filter((d) => d.categoryId === cat.id).length;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => selectExploreDiscipline(cat.id)}
+                      className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 active:scale-95 cursor-pointer whitespace-nowrap tabular-nums ${
+                        exploreCategory === cat.id
+                          ? 'bg-[#174C3C] dark:bg-[#E9B949] text-white dark:text-[#14201C] shadow-sm'
+                          : 'bg-[#DDE9DF]/65 dark:bg-[#192822] text-[#3F4E48] dark:text-[#C4D3CB] hover:bg-[#DDE9DF] dark:hover:bg-[#21352D]'
+                      }`}
+                    >
+                      {cat.shortName} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className="flex flex-wrap gap-3 items-center">
                 <div className="group relative flex-1 min-w-[240px]">
                   <Search className="w-4 h-4 text-[#4E5D57] dark:text-[#9EB0A8] group-hover:scale-110 group-focus-within:scale-110 group-focus-within:text-[#174C3C] dark:group-focus-within:text-[#E9B949] transition-all duration-200 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1322,7 +1427,11 @@ export default function App() {
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search concepts, words, disciplines..."
+                    placeholder={
+                      exploreCategory === 'all'
+                        ? 'Search concepts, words, disciplines...'
+                        : `Search in ${CATEGORY_MAP[exploreCategory].shortName}...`
+                    }
                     className="w-full pl-10 pr-9 py-2.5 text-sm rounded-lg border border-[#C8D2C9] dark:border-[#2E4239] bg-white dark:bg-[#141F1B] text-[#14201C] dark:text-[#EEF3F0] hover:border-[#174C3C]/50 dark:hover:border-[#6CC39F]/50 focus:outline-none focus:border-[#174C3C] dark:focus:border-[#E9B949] transition-colors"
                   />
                   {searchQuery && (
@@ -1359,20 +1468,8 @@ export default function App() {
                 </select>
               </div>
 
-              {/* Quick Topic Shortcuts */}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#4E5D57] dark:text-[#9EB0A8]">
-                <span>Try:</span>
-                {['Ghanaian', 'Pronunciation', 'Syntax', 'Memory', 'Economics', 'Film'].map((term) => (
-                  <button
-                    key={term}
-                    type="button"
-                    onClick={() => setSearchQuery(term)}
-                    className="text-[#174C3C] dark:text-[#7FD1AE] hover:underline hover:text-[#1F634E] dark:hover:text-[#E9B949] transition-colors cursor-pointer"
-                  >
-                    {term}
-                  </button>
-                ))}
-                {(exploreCategory !== 'all' || exploreDifficulty !== 'all' || searchQuery) && (
+              {(exploreCategory !== 'all' || exploreDifficulty !== 'all' || searchQuery) && (
+                <div className="flex flex-wrap items-center justify-end gap-3 text-xs">
                   <button
                     type="button"
                     onClick={() => {
@@ -1380,43 +1477,12 @@ export default function App() {
                       setExploreDifficulty('all');
                       setSearchQuery('');
                     }}
-                    className="ml-auto font-medium text-[#14201C] dark:text-[#EEF3F0] hover:text-[#174C3C] dark:hover:text-[#E9B949] hover:underline cursor-pointer"
+                    className="font-medium text-[#14201C] dark:text-[#EEF3F0] hover:text-[#174C3C] dark:hover:text-[#E9B949] hover:underline cursor-pointer"
                   >
                     Reset filters
                   </button>
-                )}
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setExploreCategory('all')}
-                  className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 active:scale-95 cursor-pointer whitespace-nowrap ${
-                    exploreCategory === 'all'
-                      ? 'bg-[#174C3C] dark:bg-[#E9B949] text-white dark:text-[#14201C] shadow-sm'
-                      : 'bg-[#DDE9DF]/65 dark:bg-[#192822] text-[#3F4E48] dark:text-[#C4D3CB] hover:bg-[#DDE9DF] dark:hover:bg-[#21352D]'
-                  }`}
-                >
-                  All ({allDiscoveries.length})
-                </button>
-                {CATEGORIES.map((cat) => {
-                  const count = allDiscoveries.filter((d) => d.categoryId === cat.id).length;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setExploreCategory(cat.id)}
-                      className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 active:scale-95 cursor-pointer whitespace-nowrap tabular-nums ${
-                        exploreCategory === cat.id
-                          ? 'bg-[#174C3C] dark:bg-[#E9B949] text-white dark:text-[#14201C] shadow-sm'
-                          : 'bg-[#DDE9DF]/65 dark:bg-[#192822] text-[#3F4E48] dark:text-[#C4D3CB] hover:bg-[#DDE9DF] dark:hover:bg-[#21352D]'
-                      }`}
-                    >
-                      {cat.shortName} ({count})
-                    </button>
-                  );
-                })}
-              </div>
+                </div>
+              )}
             </div>
 
             {filteredExploreDiscoveries.length === 0 ? (
